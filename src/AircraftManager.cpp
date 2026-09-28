@@ -565,9 +565,10 @@ bool AircraftManager::IsMilitary(const TrackedAircraft& tracked) const
 {
     // check ICAO hex range for military blocks
     unsigned long icaoHex = strtoul(tracked.state.icao24.c_str(), nullptr, 16);
-    if (icaoHex >= 0x43C000 && icaoHex <= 0x43CFFF) return true;  // UK military
-    if (icaoHex >= 0x3F8000 && icaoHex <= 0x3FBFFF) return true;  // France military
     if (icaoHex >= 0x3F4000 && icaoHex <= 0x3F7FFF) return true;  // Germany military
+    if (icaoHex >= 0x3F8000 && icaoHex <= 0x3FBFFF) return true;  // France military
+    if (icaoHex >= 0x43C000 && icaoHex <= 0x43CFFF) return true;  // UK military
+    if (icaoHex >= 0x478100 && icaoHex <= 0x4781FF) return true;  // Norway military
     if (icaoHex >= 0xADF7C8 && icaoHex <= 0xAFFFFF) return true;  // US military
 
     // check callsign prefix
