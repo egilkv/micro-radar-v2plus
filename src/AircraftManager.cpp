@@ -438,7 +438,7 @@ void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, co
 
     backbuffer.setTextSize(1);
     backbuffer.setTextColor(lgfx::color888(0, 200, 0));
-    backbuffer.drawString(tracked.state.callsign, x + 5, y + 5);
+    backbuffer.drawString(callsign, x + 5, y + 5);
 
     backbuffer.setTextColor(lgfx::color888(0, 128, 0));
     int line = 1;
