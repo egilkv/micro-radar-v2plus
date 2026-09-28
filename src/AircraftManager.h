@@ -74,7 +74,7 @@ private:
     bool IsMilitary(const TrackedAircraft& tracked) const;
     bool IsHelicopter(const TrackedAircraft& tracked) const;
     float DistanceBetweenAircraft(const TrackedAircraft& a, const TrackedAircraft& b) const;
-
+    float LonScale() const;
     static void NetworkTaskFunc(void* param);
 
 public:

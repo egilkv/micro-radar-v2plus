@@ -158,8 +158,8 @@ void AircraftManager::NetworkTaskFunc(void* param)
             {
               {"lamin", String(self->lat - self->rad)},
               {"lamax", String(self->lat + self->rad)},
-              {"lomin", String(self->lon - self->rad)},
-              {"lomax", String(self->lon + self->rad)}
+              {"lomin", String(self->lon - self->rad / self->LonScale())},
+              {"lomax", String(self->lon + self->rad / self->LonScale())}
             },
             headers
         );
@@ -406,8 +406,8 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
 
 std::pair<int, int> AircraftManager::ProjectCoordinateToScreen(float predLat, float predLon) const
 {
-    const float lonScale = cos(radians(lat));
-    const float dLon = (predLon - lon) * lonScale;
+
+    const float dLon = (predLon - lon) * LonScale();
     const float dLat = predLat - lat;
 
     float normX = dLon / rad;
@@ -477,9 +477,8 @@ void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y
     if (scaleOverride > 0.0f) altFactor *= scaleOverride;
 
     // adjust heading for longitude scaling so chevron points in screen-space direction
-    const float lonScale = cos(radians(lat));
     float hdgRad = radians(tracked.state.trueTrack);
-    float screenAngle = atan2(sin(hdgRad) * lonScale, cos(hdgRad));
+    float screenAngle = atan2(sin(hdgRad) * LonScale(), cos(hdgRad));
     if (screenRotation != 0.0f) screenAngle += radians(screenRotation);
     const float cosA = std::cos(screenAngle);
     const float sinA = std::sin(screenAngle);
@@ -510,7 +509,7 @@ float AircraftManager::DistanceBetweenAircraft(const TrackedAircraft& a, const T
     auto [latB, lonB] = b.GetDisplayPosition();
 
     const float dLat = (latB - latA) * 111320.0f;
-    const float dLon = (lonB - lonA) * 111320.0f * cos(radians((latA + latB) / 2.0f));
+    const float dLon = (lonB - lonA) * 111320.0f * LonScale();
     const float dAlt = a.state.baroAltitude - b.state.baroAltitude;
 
     return sqrt(dLat * dLat + dLon * dLon + dAlt * dAlt);
@@ -637,4 +636,9 @@ uint32_t AircraftManager::GetProximityColor(const TrackedAircraft& tracked) cons
     return lgfx::color888(0, 255, 0);          // green (default)
 }
 
-
+float AircraftManager::LonScale() const {
+    // at latitudes outside the equator, longitudes scale differently
+    float cs = cos(radians(lat));
+    if (cs <= 0.01) cs = 0.01; // safety valve for extreme latitudes
+    return cs; 
+}
