@@ -370,7 +370,7 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
         float ry = p.dx * sinA + p.dy * cosA;
         int px = CENTRE + (int)(rx * (OUTER - 8));
         int py = CENTRE + (int)(ry * (OUTER - 8));
-        backbuffer.drawCentreString(p.label, px, py - tft.fontHeight() / 2, 1);
+        backbuffer.drawCentreString(p.label, px, py - tft.fontHeight() / 2, tft.getFont());
     }
 
     if (displayRangeLabels) {
