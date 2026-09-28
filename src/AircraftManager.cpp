@@ -349,6 +349,8 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
     backbuffer.drawCircle(CENTRE, CENTRE, OUTER, lgfx::color888(0, 200, 0));
     backbuffer.drawCircle(CENTRE, CENTRE, (OUTER / 3) * 2, lgfx::color888(0, 64, 0));
     backbuffer.drawCircle(CENTRE, CENTRE, OUTER / 3, lgfx::color888(0, 32, 0));
+    backbuffer.setTextColor(lgfx::color888(0, 150, 0));
+    backbuffer.drawPixel(CENTRE, CENTRE);
 
     // compass labels
     float angle = radians(screenRotation);
