@@ -535,7 +535,7 @@ void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const 
 {
     auto [sinA, cosA] = ScreenAngle(tracked);
 
-    float speed = tracked.state.velocity; // m/s, 200 is typical airliner 
+    float speed = tracked.state.velocity; // m/s, 200 is typical for a jet 
     int v0 = 0; // circle radius is 3
     int v1 = 3 + 1 + (speed * 8.0 / 200.0); // typical length is 8 outside circle 
     backbuffer.drawLine(x + v0*sinA, y - v0*cosA,
@@ -583,6 +583,7 @@ bool AircraftManager::IsMilitary(const TrackedAircraft& tracked) const
         "AME",   // Spanish Air Force
         "BAF",   // Belgian Air Force
         "NAF",   // Netherlands Air Force
+        "NOW",   // Norwegian Air Force
         "DAF",   // Danish Air Force
         "SVF",   // Swedish Air Force
         "FAF",   // Finnish Air Force
@@ -630,6 +631,10 @@ bool AircraftManager::IsHelicopter(const TrackedAircraft& tracked) const
         "CGRD",    // Coastguard
         "SAR",     // Search and rescue
         "LIFE",    // Air ambulance
+        "LNO",     // Norwegian civil helicopters
+        "HKS",     // CHC Helicopter Service
+        "LTR",     // Lufttransport
+        "NHE",     // Nord Helikopter
     };
 
     for (const char* prefix : prefixes) {
