@@ -6,6 +6,8 @@
 constexpr int SCREEN_SIZE = 240;
 constexpr int SCREEN_SIZE_DIV_2 = (SCREEN_SIZE / 2);
 
+#define SHOW_VELOCITY 1 // show velocity vector instead of speed reading
+
 void AircraftManager::Initialise()
 {
     // get centre point + radius
@@ -334,9 +336,10 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         } else if (displayTriangles) {
             DrawAircraftTriangle(backbuffer, x, y, tracked, color);
         } else {
-            backbuffer.fillCircle(x, y, 3, color);
+            if (SHOW_VELOCITY) backbuffer.drawCircle(x, y, 3, color);
+            else backbuffer.fillCircle(x, y, 3, color);
         }
-
+        DrawVelocity(backbuffer, x, y, tracked);
         DrawSquawkAlert(backbuffer, x, y, tracked);
     }
 }
@@ -349,8 +352,7 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
     backbuffer.drawCircle(CENTRE, CENTRE, OUTER, lgfx::color888(0, 200, 0));
     backbuffer.drawCircle(CENTRE, CENTRE, (OUTER / 3) * 2, lgfx::color888(0, 64, 0));
     backbuffer.drawCircle(CENTRE, CENTRE, OUTER / 3, lgfx::color888(0, 32, 0));
-    backbuffer.setTextColor(lgfx::color888(0, 150, 0));
-    backbuffer.drawPixel(CENTRE, CENTRE);
+    backbuffer.drawPixel(CENTRE, CENTRE, lgfx::color888(0, 150, 0));
 
     // compass labels
     float angle = radians(screenRotation);
@@ -452,22 +454,37 @@ void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, co
     if (units == METRIC) {
         speed = (int)(tracked.state.velocity * 3.6f);
         alt = max(0, (int)tracked.state.baroAltitude);
-        backbuffer.drawString(String(speed) + " km/h", x + 5, y + 5 + lineHeight * line);
-        line++;
+        if (!SHOW_VELOCITY) {
+            backbuffer.drawString(String(speed) + " km/h", x + 5, y + 5 + lineHeight * line);
+            line++;
+        }
         backbuffer.drawString(String(alt) + " m", x + 5, y + 5 + lineHeight * line);
     } else if (units == AVIATION) {
         speed = (int)(tracked.state.velocity * 1.944f);
         alt = max(0, (int)(tracked.state.baroAltitude * 3.281f));
-        backbuffer.drawString(String(speed) + " kt", x + 5, y + 5 + lineHeight * line);
-        line++;
+        if (!SHOW_VELOCITY) {
+            backbuffer.drawString(String(speed) + " kt", x + 5, y + 5 + lineHeight * line);
+            line++;
+        }
         backbuffer.drawString("FL" + String(alt / 100), x + 5, y + 5 + lineHeight * line);
     } else {
         speed = (int)(tracked.state.velocity * 2.237f);
         alt = max(0, (int)(tracked.state.baroAltitude * 3.281f));
-        backbuffer.drawString(String(speed) + " mph", x + 5, y + 5 + lineHeight * line);
-        line++;
+        if (!SHOW_VELOCITY) {
+            backbuffer.drawString(String(speed) + " mph", x + 5, y + 5 + lineHeight * line);
+            line++;
+        }
         backbuffer.drawString(String(alt) + " ft", x + 5, y + 5 + lineHeight * line);
     }
+}
+
+std::pair<float, float> AircraftManager::ScreenAngle(const TrackedAircraft& tracked) const
+{
+    // heading in screen-space direction
+    float hdgRad = radians(tracked.state.trueTrack);
+    float screenAngle = atan2(sin(hdgRad) * LonScale(), cos(hdgRad));
+    screenAngle += radians(screenRotation);
+    return { sin(screenAngle), cos(screenAngle) }; // in radians
 }
 
 void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, uint32_t color, float scaleOverride) const
@@ -480,11 +497,7 @@ void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y
     if (scaleOverride > 0.0f) altFactor *= scaleOverride;
 
     // adjust heading for longitude scaling so chevron points in screen-space direction
-    float hdgRad = radians(tracked.state.trueTrack);
-    float screenAngle = atan2(sin(hdgRad) * LonScale(), cos(hdgRad));
-    if (screenRotation != 0.0f) screenAngle += radians(screenRotation);
-    const float cosA = std::cos(screenAngle);
-    const float sinA = std::sin(screenAngle);
+    auto [sinA, cosA] = ScreenAngle(tracked);
 
     struct Pt { float lx, ly; };
     const Pt nose  = {  0.0f, -5.0f * altFactor };
@@ -518,6 +531,16 @@ float AircraftManager::DistanceBetweenAircraft(const TrackedAircraft& a, const T
     return sqrt(dLat * dLat + dLon * dLon + dAlt * dAlt);
 }
 
+void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const
+{
+    auto [sinA, cosA] = ScreenAngle(tracked);
+
+    float speed = tracked.state.velocity; // m/s, 200 is typical airliner 
+    int v0 = 0; // circle radius is 3
+    int v1 = 3 + 1 + (speed * 8.0 / 200.0); // typical length is 8 outside circle 
+    backbuffer.drawLine(x + v0*sinA, y - v0*cosA,
+                        x + v1*sinA, y - v1*cosA, lgfx::color888(0, 255, 0));
+}
 
 void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const
 {
