@@ -633,9 +633,11 @@ bool AircraftManager::IsHelicopter(const TrackedAircraft& tracked) const
         "SAR",     // Search and rescue
         "LIFE",    // Air ambulance
         "LNO",     // Norwegian civil helicopters
+        "DOC",     // Norwegian medical helicopter
+        "HEP",     // Norwegian police helicopter
         "HKS",     // CHC Helicopter Service
-        "LTR",     // Lufttransport
-        "NHE",     // Nord Helikopter
+        "LTR",     // Norwegian Lufttransport
+        "NHE",     // Norwegian  Nord Helikopter
     };
 
     for (const char* prefix : prefixes) {
