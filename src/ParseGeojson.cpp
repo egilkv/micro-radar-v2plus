@@ -1,0 +1,142 @@
+
+// find vector maps on for instance https://www.naturalearthdata.com/
+// then use https://mapshaper.org/ to simplify and limit the size of the map, 
+// and export as geojson
+// features can also be added in mapshaper, such as points for airfields
+
+#include "Geojson.h"
+#include <ArduinoJson.h>
+
+/* memory cleanup helpers */
+static void free_linestring(LineString *r) {
+    free(r->points);
+    r->points = NULL;
+    r->count = 0;
+}
+
+static void free_geometry(Geometry *g) {
+    switch (g->type) {
+	case GEOM_LINESTRING:
+	    free_linestring(&g->data.line_string);
+	    break;
+	default:
+	    break;
+    }
+    g->type = GEOM_UNKNOWN;
+}
+
+void free_feature_collection(FeatureCollection *fc) {
+    if (!fc) return;
+    for (size_t i = 0; i < fc->count; i++) {
+	    free(fc->features[i].name);
+	    free_geometry(&fc->features[i].geometry);
+    }
+    free(fc->features);
+    fc->features = NULL;
+    fc->count = 0;
+}
+
+static bool parse_geometry(JsonObject geom_obj, Geometry *out) {
+    memset(out, 0, sizeof(Geometry));
+
+    const char *geomType = geom_obj["type"] | "";
+
+    if (strcmp(geomType, "Point") == 0) {
+        JsonArray coords = geom_obj["coordinates"].as<JsonArray>();
+        if (coords.size() < 2) return false;
+
+        // GeoJSON coordinates are always [longitude, latitude]
+        float lon = coords[0].as<float>();
+        float lat = coords[1].as<float>();
+        //Serial.printf(" -> Point Lon: %.6f Lat: %.6f\n", lon, lat);
+        out->type = GEOM_POINT;
+        out->data.point.lon = lon;
+        out->data.point.lat = lat;
+        return true;
+
+    } else if (strcmp(geomType, "LineString") == 0) {
+        JsonArray coords = geom_obj["coordinates"].as<JsonArray>();
+        if (!coords) return false;
+
+        size_t n = coords.size();
+        Serial.printf(" -> LineString %d coords\n", (int)n);
+        out->type = GEOM_LINESTRING;
+        out->data.line_string.points = (Position*)calloc(n, sizeof(Position));
+        if (!out->data.line_string.points && n > 0) {
+            Serial.println("Failed to allocate memory for line string points");
+            return false;
+        }
+        out->data.line_string.count = n;
+
+        size_t i = 0;
+        for (JsonArray point : coords) {
+            if (point.size() < 2) {
+                free_geometry(out);
+                return false;
+            }
+            float lon = point[0].as<float>();
+            float lat = point[1].as<float>();
+            //Serial.printf("  -> Waypoint %d Lon: %.6f, Lat: %.6f\n", (int)i, lon, lat);
+            out->data.line_string.points[i].lon = lon;
+            out->data.line_string.points[i].lat = lat;
+            i++;
+        }
+        return true;
+    } else {
+        Serial.printf("Unsupported geometry type: %s\n", geomType);
+        return false;
+    }
+}
+
+bool parse_geojson(const char *json_str, FeatureCollection *out_fc) {
+    
+    JsonDocument doc;
+    DeserializationError error = deserializeJson(doc, json_str);
+
+    memset(out_fc, 0, sizeof(FeatureCollection));
+    //Serial.print("parse_geojson() start\n");
+
+    if (error) {
+        Serial.print("deserializeJson() failed: ");
+        Serial.println(error.f_str());
+        return false;
+    }
+
+    // check that "type" is "FeatureCollection" and that "features" is an array
+    if (strcmp(doc["type"].as<const char*>(), "FeatureCollection") != 0) {
+        Serial.print("Invalid geojson type, expected FeatureCollection: ");
+        Serial.println(doc["type"].as<const char*>());
+        return false;
+    }
+    if (!doc["features"].is<JsonArray>()) {
+        Serial.println("Invalid geojson format, expected features to be an array");  
+        return false;
+    }
+
+    // Iterate through the "features" array
+    JsonArray features = doc["features"].as<JsonArray>();
+    size_t count = features.size();
+    out_fc->features = (Feature*)calloc(count, sizeof(Feature));
+    if (!out_fc->features && count > 0) {
+        Serial.println("Failed to allocate memory for features");
+        return false;
+    }
+    out_fc->count = count;
+    // Serial.printf("Parsing %d features...\n", (int)count);
+    size_t i = 0;
+    for (JsonObject feature : features) {
+        // Extract properties
+        const char* name = feature["properties"]["name"];
+
+        // Serial.printf("Feature: name=%s ", name ? name : "(null)");
+        out_fc->features[i].name = name ? strdup(name) : NULL;
+        bool ok = parse_geometry(feature["geometry"], &(out_fc->features[i].geometry)); 
+        if (!ok) {
+            Serial.println("Failed to parse geometry for feature");
+            free_feature_collection(out_fc);
+            return false;
+        }
+        ++i;
+    }
+    return true;
+}
