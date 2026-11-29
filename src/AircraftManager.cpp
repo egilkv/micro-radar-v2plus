@@ -1,12 +1,26 @@
+
+#define SHOW_VELOCITY 1 // show velocity vector instead of speed reading
+#define SHOW_MAP 1 // show background map
+
 #include "AircraftManager.h"
 
 #include <cmath>
-#include <ArduinoJson.h>
+
 
 constexpr int SCREEN_SIZE = 240;
 constexpr int SCREEN_SIZE_DIV_2 = (SCREEN_SIZE / 2);
+const char rightarrow[] = { "0xbb" }; // right arrow character in LGFX built-in font
 
-#define SHOW_VELOCITY 1 // show velocity vector instead of speed reading
+#if SHOW_MAP
+
+#include "Geojson.h"
+const char map_geojson[] = {
+#include "../map/map_geojson.hex"
+};
+
+FeatureCollection map_fc;
+#endif
+
 
 void AircraftManager::Initialise()
 {
@@ -257,11 +271,11 @@ void AircraftManager::NetworkTaskFunc(void* param)
                         String to = iata.substring(sep + 1);
 
                         if (dotOrigin > dotDest)
-                            localRoutes[icao] = { to + ">" + from, now };
+                            localRoutes[icao] = { to + rightarrow + from, now };
                         else
-                            localRoutes[icao] = { from + ">" + to, now };
+                            localRoutes[icao] = { from + rightarrow + to, now };
                     } else {
-                        iata.replace("-", ">");
+                        iata.replace("-", rightarrow);
                         localRoutes[icao] = { iata, now };
                     }
                 } else {
@@ -283,6 +297,8 @@ void AircraftManager::NetworkTaskFunc(void* param)
 
 void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
 {
+    // backbuffer.startWrite(); // paired withBUG: speed-up?
+    
     DrawRadarCircles(backbuffer);
 
     for (auto& [icao, tracked] : trackedAircraft) {
@@ -342,6 +358,8 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         DrawVelocity(backbuffer, x, y, tracked);
         DrawSquawkAlert(backbuffer, x, y, tracked);
     }
+
+    // backbuffer.endWrite();
 }
 
 void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
@@ -404,6 +422,23 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
             backbuffer.drawString(label, CENTRE + (int)rx, CENTRE + (int)ry - tft.fontHeight());
         }
     }
+
+#if SHOW_MAP
+    // generate data structure from embedded geojson
+    static int did_ini;
+    if (!did_ini) {
+        parse_geojson(map_geojson, &map_fc);
+        did_ini = 1;
+    }
+
+    //  draw map
+    float scaleY = -SCREEN_SIZE_DIV_2 / rad;
+    float scaleX = -scaleY * LonScale();
+
+    DrawGeojson(&map_fc, backbuffer,
+                 CENTRE - scaleX*lon, CENTRE - scaleY*lat, scaleX, scaleY,
+                 lgfx::color888(80, 80, 0)); // yellow-ish
+#endif // SHOW_MAP
 }
 
 std::pair<int, int> AircraftManager::ProjectCoordinateToScreen(float predLat, float predLon) const

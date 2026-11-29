@@ -11,6 +11,7 @@ Add switch:
 	Zoom in/out
 	Settings
 
-Show IP address allocated and also connect error messages
+Show IP address allocated for a few seconds and also connect error messages
+	STA IP Address: 192.168.1.20
 
 Simplify N/E/S/W

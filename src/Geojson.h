@@ -1,27 +1,18 @@
 #pragma once
 
 #include <LovyanGFX.hpp>
-//#include <ctype.h>
-//#include <stdlib.h>
 
-
-/*  GeoJSON data structures */
+/* GeoJSON data structures */
 typedef struct {
     float lon;
     float lat;
     //float alt;
-    //bool has_alt;
 } Position;
 
 typedef struct {
     Position *points;
     size_t count;
 } LineString;
-
-// BUG: not implemented:
-// MultiLineString
-// Polygon
-// MultiPolygon;
 
 typedef enum {
     GEOM_UNKNOWN = 0,

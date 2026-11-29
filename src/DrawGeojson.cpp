@@ -37,8 +37,8 @@ void DrawGeojson(FeatureCollection *fcp,
                     if (j > 0) tft.drawLine(startX, startY, x, y, color);
                     startX = x;
                     startY = y;
-                    //if (j==0) printf(" [%zu] Lon=%.6f Lat=%.6f x=%.4f y=%.4f\n", j, line->points[j].lon, line->points[j].lat, x, y);
-
+                    // printf(" [%zu] Lon=%.6f Lat=%.6f x=%.4f y=%.4f\n",
+                    //        j, line->points[j].lon, line->points[j].lat, x, y);
                 }
             }
             break;
