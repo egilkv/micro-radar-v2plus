@@ -39,6 +39,7 @@ private:
     bool useAltitudeScaling = true;
     bool displayRangeLabels = true;
     bool displayPingEffect = true;
+    bool displayMap = true;
     float screenRotation = 0.0f;
 
     unsigned long fetchInterval = 0;

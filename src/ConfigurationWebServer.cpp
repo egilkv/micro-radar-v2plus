@@ -148,6 +148,14 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="w-20 border border-green-500 bg-gray-900 px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
                         <span class="text-sm text-gray-400">degrees</span>
                     </label>
+                    <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                        <span>Show Map:</span>
+                        <input
+                            name="showmap"
+                            type="checkbox"
+                            %SHOWMAP%
+                            class="px-3 sm:px-1 accent-green-500">
+                    </label>
                 </div>
 
                 <div class="flex flex-col sm:flex-row gap-4 sm:gap-5">
@@ -198,6 +206,7 @@ void ConfigurationWebServer::Initialise() {
         const String pingEnabled = prefs.getString("ping", "true");
         const String rangeLabelsEnabled = prefs.getString("rangelabels", "true");
         const String rotationValue = prefs.getString("rotation", "0");
+        const String showMapEnabled = prefs.getString("showmap", "true");
         prefs.end();
 
         // mask secret before sending to client
@@ -207,7 +216,7 @@ void ConfigurationWebServer::Initialise() {
         AsyncWebServerResponse* response = request->beginResponse(
             200, "text/html",
             (const uint8_t*)CONFIG_HTML, sizeof(CONFIG_HTML) - 1,
-            [this, latitude, longitude, radius, openskyClientId, openskySecret, scanlineEnabled, infoTextEnabled, triangleEnabled, unitsValue, altSizeEnabled, pingEnabled, rangeLabelsEnabled, rotationValue]
+            [this, latitude, longitude, radius, openskyClientId, openskySecret, scanlineEnabled, infoTextEnabled, triangleEnabled, unitsValue, altSizeEnabled, pingEnabled, rangeLabelsEnabled, rotationValue, showMapEnabled]
             (const String& var) -> String {
                 if (var.startsWith("STAT_") && statsProvider) return statsProvider(var);
                 if (var == "LATITUDE")       return latitude;
@@ -225,6 +234,7 @@ void ConfigurationWebServer::Initialise() {
                 if (var == "PING")          return pingEnabled == "true" ? "checked" : "";
                 if (var == "RANGELABELS")   return rangeLabelsEnabled == "true" ? "checked" : "";
                 if (var == "ROTATION")      return rotationValue;
+                if (var == "SHOWMAP")       return showMapEnabled == "true" ? "checked" : "";
                 return "";
             }
         );
@@ -267,6 +277,7 @@ void ConfigurationWebServer::Initialise() {
         prefs.putString("altsize", request->hasParam("altsize", true) ? "true" : "false");
         prefs.putString("ping", request->hasParam("ping", true) ? "true" : "false");
         prefs.putString("rangelabels", request->hasParam("rangelabels", true) ? "true" : "false");
+        prefs.putString("showmap", request->hasParam("showmap", true) ? "true" : "false");
         TrySaveParam("units");
         TrySaveParam("rotation");
         prefs.end();

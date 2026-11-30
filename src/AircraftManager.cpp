@@ -1,6 +1,6 @@
 
 #define SHOW_VELOCITY 1 // show velocity vector instead of speed reading
-#define SHOW_MAP 1 // show background map
+#define HAVE_MAP 1 // background map feature
 
 #include "AircraftManager.h"
 
@@ -11,7 +11,7 @@ constexpr int SCREEN_SIZE = 240;
 constexpr int SCREEN_SIZE_DIV_2 = (SCREEN_SIZE / 2);
 const char rightarrow[] = { ">" }; // right arrow character in LGFX built-in font
 
-#if SHOW_MAP
+#if HAVE_MAP
 
 #include "Geojson.h"
 const char map_geojson[] = {
@@ -37,6 +37,7 @@ void AircraftManager::Initialise()
     if (!renderText.isEmpty()) displayInfoText = renderText == "true" ? true : false;
     if (!renderTris.isEmpty()) displayTriangles = renderTris == "true" ? true : false;
     const String rangeLabels = configServer.GetStoredString("rangelabels");
+    const String showMap = configServer.GetStoredString("showmap");
     if (unitsStr == "metric") units = METRIC;
     else if (unitsStr == "aviation") units = AVIATION;
     const String pingEffect = configServer.GetStoredString("ping");
@@ -45,6 +46,7 @@ void AircraftManager::Initialise()
     const String rotation = configServer.GetStoredString("rotation");
     if (!rangeLabels.isEmpty()) displayRangeLabels = rangeLabels == "true";
     if (!rotation.isEmpty()) screenRotation = rotation.toFloat();
+    if (!showMap.isEmpty()) displayMap = showMap == "true";
 
     // calculate how often we can call OpenSky API before being rate limited
     constexpr int MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -421,21 +423,23 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
         }
     }
 
-#if SHOW_MAP
-    // generate data structure from embedded geojson map
-    static int parsed_map = 0;
-    if (!parsed_map) {
-        float scaleY = -SCREEN_SIZE_DIV_2 / rad;
-        float scaleX = -scaleY * LonScale();
-        parse_geojson(map_geojson, lon, lat, scaleX, scaleY, screenRotation, &map_fc);
-        parsed_map = 1;
-    }
+#if HAVE_MAP
+    if (displayMap) {
+        // generate data structure from embedded geojson map
+        static int parsed_map = 0;
+        if (!parsed_map) {
+            float scaleY = -SCREEN_SIZE_DIV_2 / rad;
+            float scaleX = -scaleY * LonScale();
+            parse_geojson(map_geojson, lon, lat, scaleX, scaleY, screenRotation, &map_fc);
+            parsed_map = 1;
+        }
 
-    //  draw map
-    DrawGeojson(&map_fc, backbuffer,
-                 CENTRE, CENTRE, 
-                 lgfx::color888(80, 80, 0)); // brown-ish
-#endif // SHOW_MAP
+        //  draw map
+        DrawGeojson(&map_fc, backbuffer,
+                    CENTRE, CENTRE, 
+                    lgfx::color888(80, 80, 0)); // brown-ish
+    }
+#endif // HAVE_MAP
 }
 
 std::pair<int, int> AircraftManager::ProjectCoordinateToScreen(float predLat, float predLon) const
