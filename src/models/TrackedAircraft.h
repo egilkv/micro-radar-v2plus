@@ -1,10 +1,24 @@
 #pragma once
 
 #include "Aircraft.h"
+#include <vector>
+#include <cstddef>
+
+#define HAVE_HISTORY 1 // show track history of aircraft
+#define TRACKED_AIRCRAFT_HISTORY 10 // max size of history of observed positions
 
 struct TrackedAircraft {
     Aircraft state;
     unsigned long lastSeen;
+
+    #if HAVE_HISTORY
+    typedef struct {
+        float latitude;
+        float longitude;
+    } PositionHistory;
+
+    std::vector<PositionHistory> history;
+    #endif
 
     // blending state
     float blendFromLat = 0.0f;
@@ -21,8 +35,22 @@ struct TrackedAircraft {
         blendAlpha(1.0f) {
     }
 
+    // destructor
+    ~TrackedAircraft() {
+    }
+
     // subsequent update — blend from current visual position
     void Update(const Aircraft& newState, unsigned long now) {
+        #if HAVE_HISTORY
+            // update history
+            if (history.size() < TRACKED_AIRCRAFT_HISTORY) {
+                history.resize(history.size()+1);
+            }
+            for (int i = history.size() - 1; i > 0; i--) {
+                history[i] = history[i - 1];
+            }
+            history[0] = { state.latitude, state.longitude };
+        #endif
         // capture visual position at moment of update before switching state
         auto [curLat, curLon] = GetDisplayPosition();
         blendFromLat = curLat;

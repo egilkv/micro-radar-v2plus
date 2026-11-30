@@ -50,10 +50,10 @@ private:
     struct Stats {
         int totalPlanesTracked = 0;
         int militaryCount = 0;
-        String lastMilitaryCallsign;
+        Callsign lastMilitaryCallsign;
         int emergencyCount = 0;
-        String lastEmergencyCallsign;
-        String lastEmergencySquawk;
+        Callsign lastEmergencyCallsign;
+        long lastEmergencySquawk = -1;
         float closestProximity = 999999.0f;
         String closestPair1;
         String closestPair2;

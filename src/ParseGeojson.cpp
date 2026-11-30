@@ -36,6 +36,12 @@ void free_feature_collection(FeatureCollection *fc) {
     fc->count = 0;
 }
 
+static bool is_visible(float lon, float lat, 
+                       float origin_lon, float origin_lat, float origin_radius) {
+    return lon >= origin_lon - origin_radius && lon <= origin_lon + origin_radius &&
+           lat >= origin_lat - origin_radius && lat <= origin_lat + origin_radius;
+}
+
 static void project_position(Position *pos, float lon, float lat, 
                   float origin_lon, float origin_lat, 
                            float scaleX, float scaleY, float rotation) {
@@ -53,6 +59,7 @@ static void project_position(Position *pos, float lon, float lat,
     pos->dx = dx;
     pos->dy = dy;
 }
+
 static bool parse_geometry(JsonObject geom_obj, float origin_lon, float origin_lat, 
                            float scaleX, float scaleY, float rotation, Geometry *out) {
     memset(out, 0, sizeof(Geometry));

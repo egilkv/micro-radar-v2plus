@@ -10,12 +10,11 @@
 #include "OpenSkyAuthTokenHandler.h"
 #include "AircraftManager.h"
 #include "DrawHelpers.h"
+
 #include "models/Aircraft.h"
 #include "models/TrackedAircraft.h"
 
-constexpr int SCREEN_SIZE = 240;
-constexpr int SCREEN_SIZE_DIV_2 = (SCREEN_SIZE / 2);
-
+#include "Screen.h"
 LGFX tft;
 LGFX_Sprite backbuffer(&tft);
 
@@ -70,9 +69,9 @@ void setup()
         return String(buf);
     }
     if (var == "STAT_MILITARY") return String(s.militaryCount);
-    if (var == "STAT_LAST_MIL") return s.lastMilitaryCallsign.length() > 0 ? ("(last: " + s.lastMilitaryCallsign + ")") : "";
+    if (var == "STAT_LAST_MIL") return s.lastMilitaryCallsign[0] != '\0' ? ("(last: " + String(s.lastMilitaryCallsign) + ")") : "";
     if (var == "STAT_EMERGENCY") return String(s.emergencyCount);
-    if (var == "STAT_LAST_EMER") return s.lastEmergencyCallsign.length() > 0 ? ("(last: " + s.lastEmergencyCallsign + " sqwk " + s.lastEmergencySquawk + ")") : "";
+    if (var == "STAT_LAST_EMER") return s.lastEmergencyCallsign[0] != '\0' ? ("(last: " + String(s.lastEmergencyCallsign) + " sqwk " + String(s.lastEmergencySquawk) + ")") : "";
     if (var == "STAT_CLOSEST") {
         if (s.closestProximity > 900000.0f) return "none yet";
         return s.closestPair1 + " / " + s.closestPair2 + " (" + String((int)s.closestProximity) + "m)";
@@ -98,16 +97,14 @@ void loop()
   backbuffer.fillScreen(lgfx::color888(0, 0, 0));
 
   float sweepAngle = fmod(millis() / 3000.0f, 2.0f * PI);
-  const int center = SCREEN_SIZE_DIV_2 - 1;
   // sweep lines on top of aircraft
   String renderScanlines = configServer.GetStoredString("scanline");
 
   if (renderScanlines.isEmpty() || renderScanlines == "true") {
     DrawScanLines(backbuffer,
-      center,
-      center,
-      center + (std::cos(sweepAngle) * SCREEN_SIZE_DIV_2),
-      center + (std::sin(sweepAngle) * SCREEN_SIZE_DIV_2),
+      SCREEN_CENTRE, SCREEN_CENTRE,
+      SCREEN_CENTRE + (std::cos(sweepAngle) * SCREEN_OUTER),
+      SCREEN_CENTRE + (std::sin(sweepAngle) * SCREEN_OUTER),
       // thickness*spacing = 20*5
       12
     );
@@ -117,10 +114,9 @@ void loop()
 
   if (renderScanlines.isEmpty() || renderScanlines == "true") {
     DrawLeadingScanLine(backbuffer,
-      center,
-      center,
-      center + (std::cos(sweepAngle) * SCREEN_SIZE_DIV_2),
-      center + (std::sin(sweepAngle) * SCREEN_SIZE_DIV_2)
+      SCREEN_CENTRE, SCREEN_CENTRE,
+      SCREEN_CENTRE + (std::cos(sweepAngle) * SCREEN_OUTER),
+      SCREEN_CENTRE + (std::sin(sweepAngle) * SCREEN_OUTER)
     );
   }
 

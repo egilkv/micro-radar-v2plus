@@ -18,14 +18,11 @@ Simplify N/E/S/W
 
 Clip geojson against what we display
 
-Fix error with HTTP out of memory:
+Fix error with HTTP request?
 
+NET] OK, planes: 17
+[503615][E][ssl_client.cpp:37] _handle_error(): [start_ssl_client():264]: (-32512) SSL - Memory allocation failed
+[503625][E][WiFiClientSecure.cpp:144] connect(): start_ssl_client: -32512
 [GET] HTTP Error (-1): connection refused
 [NET] Fetch failed: connection refused
-[42799806][E][ssl_client.cpp:37] _handle_error(): [start_ssl_client():264]:
-   (-32512) SSL - Memory allocation failed
-[42799817][E][WiFiClientSecure.cpp:144] connect(): start_ssl_client: -32512
-[POST] HTTP Error (-1): connection refused
-[ERROR] OpenSky token request failed: connection refused
-[42799886][E][ssl_client.cpp:37] _handle_error(): [start_ssl_client():264]: 
-   (-32512) SSL - Memory allocation failed
+[NET] OK, planes: 16

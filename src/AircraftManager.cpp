@@ -3,12 +3,9 @@
 #define HAVE_MAP 1 // background map feature
 
 #include "AircraftManager.h"
-
+#include "Screen.h"
 #include <cmath>
 
-
-constexpr int SCREEN_SIZE = 240;
-constexpr int SCREEN_SIZE_DIV_2 = (SCREEN_SIZE / 2);
 const char rightarrow[] = { ">" }; // right arrow character in LGFX built-in font
 
 #if HAVE_MAP
@@ -99,22 +96,18 @@ void AircraftManager::Update()
             airborneCount++;
 
             if (IsMilitary(tracked) && !IsHelicopter(tracked)) {
-                String cs = tracked.state.callsign;
-                cs.trim();
-                if (cs != stats.lastMilitaryCallsign && !cs.isEmpty()) {
+                if (tracked.state.callsign[0] != '\0' && strcmp(tracked.state.callsign, stats.lastMilitaryCallsign) != 0) {
                     stats.militaryCount++;
-                    stats.lastMilitaryCallsign = cs;
+                    strcpy(stats.lastMilitaryCallsign, tracked.state.callsign);
                 }
             }
 
-            if (tracked.state.squawk == "7700" 
-             || tracked.state.squawk == "7600" 
-             || tracked.state.squawk == "7500") {
-                String cs = tracked.state.callsign;
-                cs.trim();
-                if (cs != stats.lastEmergencyCallsign) {
+            if (tracked.state.squawk == 7700
+             || tracked.state.squawk == 7600 
+             || tracked.state.squawk == 7500) {
+                if (strcmp(tracked.state.callsign, stats.lastEmergencyCallsign) != 0) {
                     stats.emergencyCount++;
-                    stats.lastEmergencyCallsign = cs;
+                    strcpy(stats.lastEmergencyCallsign, tracked.state.callsign);
                     stats.lastEmergencySquawk = tracked.state.squawk;
                 }
             }
@@ -133,10 +126,8 @@ void AircraftManager::Update()
                 float dist = DistanceBetweenAircraft(t1, t2);
                 if (dist < stats.closestProximity) {
                     stats.closestProximity = dist;
-                    String cs1 = t1.state.callsign; cs1.trim();
-                    String cs2 = t2.state.callsign; cs2.trim();
-                    stats.closestPair1 = cs1.isEmpty() ? icao1 : cs1;
-                    stats.closestPair2 = cs2.isEmpty() ? icao2 : cs2;
+                    stats.closestPair1 = t1.state.callsign[0] == '\0' ? icao1 : String(t1.state.callsign);
+                    stats.closestPair2 = t2.state.callsign[0] == '\0' ? icao2 : String(t2.state.callsign);
                 }
             }
         }
@@ -210,7 +201,7 @@ void AircraftManager::NetworkTaskFunc(void* param)
         // remove disappeared planes
         for (auto it = localAircraft.begin(); it != localAircraft.end(); ) {
             bool present = std::any_of(aircraft.begin(), aircraft.end(),
-                [&](const Aircraft& ac) { return ac.icao24 == it->first; });
+                [&](const Aircraft& ac) { return strcmp(ac.icao24, it->first.c_str()) == 0; });
             if (!present)
                 it = localAircraft.erase(it);
             else
@@ -234,15 +225,27 @@ void AircraftManager::NetworkTaskFunc(void* param)
                 if (now - it->second.fetchedAt < RETRY_INTERVAL) continue;
             }
 
-            String callsign = tracked.state.callsign;
-            callsign.trim();
-            if (callsign.isEmpty()) {
+            if (tracked.state.callsign[0] == '\0') {
                 localRoutes[icao] = { "", now };
                 continue;
             }
+            char prefix[3];
+            memcpy(prefix, tracked.state.callsign, 2);
+            prefix[2] = '\0';
+#if 1
+            String url = "https://vrs-standing-data.adsb.lol/routes/" + String(prefix) + "/" + String(tracked.state.callsign) + ".txt";
 
-            String prefix = callsign.substring(0, 2);
-            String url = "https://vrs-standing-data.adsb.lol/routes/" + prefix + "/" + callsign + ".json";
+            HttpResult routeResult = self->http.Get(url, {}, {});
+
+            if (routeResult.success && routeResult.statusCode == 200) {
+                String iata = routeResult.response;
+                //iata.replace("-", rightarrow);
+                localRoutes[icao] = { iata, now };
+            } else {
+                localRoutes[icao] = { "", now };
+            }
+#else
+            String url = "https://vrs-standing-data.adsb.lol/routes/" + String(prefix) + "/" + String(tracked.state.callsign) + ".json";
 
             HttpResult routeResult = self->http.Get(url, {}, {});
 
@@ -288,6 +291,7 @@ void AircraftManager::NetworkTaskFunc(void* param)
             } else {
                 localRoutes[icao] = { "", now };
             }
+#endif
         }
 
         // stage results for main loop to pick up
@@ -310,13 +314,29 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         auto [predLat, predLon] = tracked.GetDisplayPosition();
         auto [x, y] = ProjectCoordinateToScreen(predLat, predLon);
 
+        // BUG: do not bother drawing aircraft outside 2x screen bounds
+        // if (x < -SCREEN_SIZE || x > SCREEN_SIZE || y < -SCREEN_SIZE || y > SCREEN_SIZE) continue;
+
+        // show history trail first so it appears on top of other info
+        #if HAVE_HISTORY
+            int x0 = x;
+            int y0 = y;
+            for (int i = 0; i < tracked.history.size(); i++) {
+                auto& entry = tracked.history[i];
+                auto [hx, hy] = ProjectCoordinateToScreen(entry.latitude, entry.longitude);
+                backbuffer.drawLine(x0, y0, hx, hy, lgfx::color888(0, 0, 150)); // dark blue
+                x0 = hx;
+                y0 = hy;
+            }
+        #endif
+
         uint32_t color = (IsMilitary(tracked) && !IsHelicopter(tracked))
             ? lgfx::color888(0, 100, 255)
             : GetProximityColor(tracked);
 
         // pulse ring: expands and fades after sweep hits
-        float pdx = x - (SCREEN_SIZE_DIV_2 - 1);
-        float pdy = y - (SCREEN_SIZE_DIV_2 - 1);
+        float pdx = x - SCREEN_CENTRE;
+        float pdy = y - SCREEN_CENTRE;
         float planeAngle = atan2(pdy, pdx);
         if (planeAngle < 0) planeAngle += 2.0f * PI;
 
@@ -364,13 +384,10 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
 
 void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
 {
-    constexpr int CENTRE = SCREEN_SIZE_DIV_2 - 1;
-    constexpr int OUTER = SCREEN_SIZE_DIV_2 - 1;
-
-    backbuffer.drawCircle(CENTRE, CENTRE, OUTER, lgfx::color888(0, 200, 0));
-    backbuffer.drawCircle(CENTRE, CENTRE, (OUTER / 3) * 2, lgfx::color888(0, 64, 0));
-    backbuffer.drawCircle(CENTRE, CENTRE, OUTER / 3, lgfx::color888(0, 32, 0));
-    backbuffer.drawPixel(CENTRE, CENTRE, lgfx::color888(0, 150, 0));
+    backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, SCREEN_OUTER, lgfx::color888(0, 200, 0));
+    backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, (SCREEN_OUTER / 3) * 2, lgfx::color888(0, 64, 0));
+    backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, SCREEN_OUTER / 3, lgfx::color888(0, 32, 0));
+    backbuffer.drawPixel(SCREEN_CENTRE, SCREEN_CENTRE, lgfx::color888(0, 150, 0));
 
     // compass labels
     float angle = radians(screenRotation);
@@ -390,8 +407,8 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
     for (auto& p : points) {
         float rx = p.dx * cosA - p.dy * sinA;
         float ry = p.dx * sinA + p.dy * cosA;
-        int px = CENTRE + (int)(rx * (OUTER - 8));
-        int py = CENTRE + (int)(ry * (OUTER - 8));
+        int px = SCREEN_CENTRE + (int)(rx * (SCREEN_OUTER - 8));
+        int py = SCREEN_CENTRE + (int)(ry * (SCREEN_OUTER - 8));
         backbuffer.drawCentreString(p.label, px, py - tft.fontHeight() / 2, tft.getFont());
     }
 
@@ -414,12 +431,12 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
             else
                 label = String((int)(distKm * 0.6214f)) + " mi";
 
-            int ringR = OUTER * i / 3;
+            int ringR = SCREEN_OUTER * i / 3;
             float lx = 2.0f;
             float ly = (float)ringR;
             float rx = lx * cosA - ly * sinA;
             float ry = lx * sinA + ly * cosA;
-            backbuffer.drawString(label, CENTRE + (int)rx, CENTRE + (int)ry - tft.fontHeight());
+            backbuffer.drawString(label, SCREEN_CENTRE + (int)rx, SCREEN_CENTRE + (int)ry - tft.fontHeight());
         }
     }
 
@@ -428,7 +445,7 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
         // generate data structure from embedded geojson map
         static int parsed_map = 0;
         if (!parsed_map) {
-            float scaleY = -SCREEN_SIZE_DIV_2 / rad;
+            float scaleY = -SCREEN_RADIUS / rad;
             float scaleX = -scaleY * LonScale();
             parse_geojson(map_geojson, lon, lat, scaleX, scaleY, screenRotation, &map_fc);
             parsed_map = 1;
@@ -436,7 +453,7 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
 
         //  draw map
         DrawGeojson(&map_fc, backbuffer,
-                    CENTRE, CENTRE, 
+                    SCREEN_CENTRE, SCREEN_CENTRE, 
                     lgfx::color888(80, 80, 0)); // brown-ish
     }
 #endif // HAVE_MAP
@@ -461,8 +478,8 @@ std::pair<int, int> AircraftManager::ProjectCoordinateToScreen(float predLat, fl
         normY = ry;
     }
 
-    const int x = static_cast<int>((normX + 1.0f) * 0.5f * SCREEN_SIZE);
-    const int y = static_cast<int>((normY + 1.0f) * 0.5f * SCREEN_SIZE);
+    const int x = static_cast<int>(SCREEN_CENTRE + normX * SCREEN_RADIUS);
+    const int y = static_cast<int>(SCREEN_CENTRE + normY * SCREEN_RADIUS);
 
     return { x, y };
 }
@@ -470,9 +487,9 @@ std::pair<int, int> AircraftManager::ProjectCoordinateToScreen(float predLat, fl
 void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const
 {
     const int lineHeight = tft.fontHeight() + 1;
-    String callsign = tracked.state.callsign;
-    callsign.trim();
-    if (callsign.isEmpty()) callsign = "n/a";
+    Callsign callsign;
+    strcpy(callsign, tracked.state.callsign);
+    if (callsign[0] == '\0') strcpy(callsign, "n/a")    ;
 
     backbuffer.setTextSize(1);
     backbuffer.setTextColor(lgfx::color888(0, 200, 0));
@@ -580,7 +597,9 @@ void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const 
 
 void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const
 {
-    if (tracked.state.squawk == "7700" || tracked.state.squawk == "7600" || tracked.state.squawk == "7500") {
+    if (tracked.state.squawk == 7700 
+     || tracked.state.squawk == 7600 
+     || tracked.state.squawk == 7500) {
         bool blink = (millis() / 500) % 2 == 0;
         if (blink) {
             backbuffer.drawCircle(x, y, 10, lgfx::color888(255, 0, 0));
@@ -588,8 +607,8 @@ void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, con
         }
 
         const char* label = "EMER";
-        if (tracked.state.squawk == "7600") label = "NOCOMM";
-        if (tracked.state.squawk == "7500") label = "HIJACK";
+        if (tracked.state.squawk == 7600) label = "NOCOMM";
+        if (tracked.state.squawk == 7500) label = "HIJACK";
 
         backbuffer.setTextSize(1);
         backbuffer.setTextColor(lgfx::color888(255, 0, 0));
@@ -600,7 +619,7 @@ void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, con
 bool AircraftManager::IsMilitary(const TrackedAircraft& tracked) const
 {
     // check ICAO hex range for military blocks
-    unsigned long icaoHex = strtoul(tracked.state.icao24.c_str(), nullptr, 16);
+    unsigned long icaoHex = strtoul(tracked.state.icao24, nullptr, 16);
     if (icaoHex >= 0x3F4000 && icaoHex <= 0x3F7FFF) return true;  // Germany military
     if (icaoHex >= 0x3F8000 && icaoHex <= 0x3FBFFF) return true;  // France military
     if (icaoHex >= 0x43C000 && icaoHex <= 0x43CFFF) return true;  // UK military
@@ -608,9 +627,7 @@ bool AircraftManager::IsMilitary(const TrackedAircraft& tracked) const
     if (icaoHex >= 0xADF7C8 && icaoHex <= 0xAFFFFF) return true;  // US military
 
     // check callsign prefix
-    String callsign = tracked.state.callsign;
-    callsign.trim();
-    if (callsign.isEmpty()) return false;
+    if (tracked.state.callsign[0] == '\0') return false;
 
     static const char* prefixes[] = {
         "RRR",   // RAF (UK)
@@ -644,7 +661,7 @@ bool AircraftManager::IsMilitary(const TrackedAircraft& tracked) const
     };
 
     for (const char* prefix : prefixes) {
-        if (callsign.startsWith(prefix))
+        if (memcmp(tracked.state.callsign, prefix, strlen(prefix)) == 0)
             return true;
     }
 
@@ -692,7 +709,7 @@ uint32_t AircraftManager::GetProximityColor(const TrackedAircraft& tracked) cons
     float minDist = 999999.0f;
 
     for (const auto& [icao, other] : trackedAircraft) {
-        if (other.state.icao24 == tracked.state.icao24) continue;
+        if (strcmp(other.state.icao24, tracked.state.icao24) == 0) continue;
         if (other.state.onGround) continue;
 
         float dist = DistanceBetweenAircraft(tracked, other);
