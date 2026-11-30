@@ -4,8 +4,8 @@
 
 /* GeoJSON data structures */
 typedef struct {
-    float lon;
-    float lat;
+    int dx; // relative to center of radar
+    int dy;
     //float alt;
 } Position;
 
@@ -44,9 +44,12 @@ typedef struct {
 /* functions*/
 void free_feature_collection(FeatureCollection *fc);
 
-bool parse_geojson(const char *json_str, FeatureCollection *out_fc); 
+bool parse_geojson(const char *json_str, 
+                  float origin_lon, float origin_lat, 
+                  float scaleX, float scaleY, float rotation,
+                  FeatureCollection *out_fc); 
 
 void DrawGeojson(FeatureCollection *fcp,
                  LGFX_Sprite& tft,
-                 float ox, float oy, float scaleX, float scaleY,
+                 int ox, int oy,
                  uint32_t color);

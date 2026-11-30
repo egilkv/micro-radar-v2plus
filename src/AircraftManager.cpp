@@ -9,7 +9,7 @@
 
 constexpr int SCREEN_SIZE = 240;
 constexpr int SCREEN_SIZE_DIV_2 = (SCREEN_SIZE / 2);
-const char rightarrow[] = { "0xbb" }; // right arrow character in LGFX built-in font
+const char rightarrow[] = { ">" }; // right arrow character in LGFX built-in font
 
 #if SHOW_MAP
 
@@ -105,7 +105,9 @@ void AircraftManager::Update()
                 }
             }
 
-            if (tracked.state.squawk == "7700" || tracked.state.squawk == "7600" || tracked.state.squawk == "7500") {
+            if (tracked.state.squawk == "7700" 
+             || tracked.state.squawk == "7600" 
+             || tracked.state.squawk == "7500") {
                 String cs = tracked.state.callsign;
                 cs.trim();
                 if (cs != stats.lastEmergencyCallsign) {
@@ -297,8 +299,6 @@ void AircraftManager::NetworkTaskFunc(void* param)
 
 void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
 {
-    // backbuffer.startWrite(); // paired withBUG: speed-up?
-    
     DrawRadarCircles(backbuffer);
 
     for (auto& [icao, tracked] : trackedAircraft) {
@@ -358,8 +358,6 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         DrawVelocity(backbuffer, x, y, tracked);
         DrawSquawkAlert(backbuffer, x, y, tracked);
     }
-
-    // backbuffer.endWrite();
 }
 
 void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
@@ -424,20 +422,19 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
     }
 
 #if SHOW_MAP
-    // generate data structure from embedded geojson
-    static int did_ini;
-    if (!did_ini) {
-        parse_geojson(map_geojson, &map_fc);
-        did_ini = 1;
+    // generate data structure from embedded geojson map
+    static int parsed_map = 0;
+    if (!parsed_map) {
+        float scaleY = -SCREEN_SIZE_DIV_2 / rad;
+        float scaleX = -scaleY * LonScale();
+        parse_geojson(map_geojson, lon, lat, scaleX, scaleY, screenRotation, &map_fc);
+        parsed_map = 1;
     }
 
     //  draw map
-    float scaleY = -SCREEN_SIZE_DIV_2 / rad;
-    float scaleX = -scaleY * LonScale();
-
     DrawGeojson(&map_fc, backbuffer,
-                 CENTRE - scaleX*lon, CENTRE - scaleY*lat, scaleX, scaleY,
-                 lgfx::color888(80, 80, 0)); // yellow-ish
+                 CENTRE, CENTRE, 
+                 lgfx::color888(80, 80, 0)); // brown-ish
 #endif // SHOW_MAP
 }
 

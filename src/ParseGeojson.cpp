@@ -36,7 +36,25 @@ void free_feature_collection(FeatureCollection *fc) {
     fc->count = 0;
 }
 
-static bool parse_geometry(JsonObject geom_obj, Geometry *out) {
+static void project_position(Position *pos, float lon, float lat, 
+                  float origin_lon, float origin_lat, 
+                           float scaleX, float scaleY, float rotation) {
+    float dx = (lon - origin_lon) * scaleX;
+    float dy = (lat - origin_lat) * scaleY;
+    if (rotation != 0.0f) {
+        float angle = radians(rotation);
+        float cosA = cos(angle);
+        float sinA = sin(angle);
+        float rx = dx * cosA - dy * sinA;
+        float ry = dx * sinA + dy * cosA;
+        dx = rx;
+        dy = ry;
+    }
+    pos->dx = dx;
+    pos->dy = dy;
+}
+static bool parse_geometry(JsonObject geom_obj, float origin_lon, float origin_lat, 
+                           float scaleX, float scaleY, float rotation, Geometry *out) {
     memset(out, 0, sizeof(Geometry));
 
     const char *geomType = geom_obj["type"] | "";
@@ -50,8 +68,8 @@ static bool parse_geometry(JsonObject geom_obj, Geometry *out) {
         float lat = coords[1].as<float>();
         //Serial.printf(" -> Point Lon: %.6f Lat: %.6f\n", lon, lat);
         out->type = GEOM_POINT;
-        out->data.point.lon = lon;
-        out->data.point.lat = lat;
+        project_position(&out->data.point, lon, lat, 
+                         origin_lon, origin_lat, scaleX, scaleY, rotation);
         return true;
 
     } else if (strcmp(geomType, "LineString") == 0) {
@@ -77,8 +95,8 @@ static bool parse_geometry(JsonObject geom_obj, Geometry *out) {
             float lon = point[0].as<float>();
             float lat = point[1].as<float>();
             //Serial.printf("  -> Waypoint %d Lon: %.6f, Lat: %.6f\n", (int)i, lon, lat);
-            out->data.line_string.points[i].lon = lon;
-            out->data.line_string.points[i].lat = lat;
+            project_position(&out->data.line_string.points[i], lon, lat, 
+                             origin_lon, origin_lat, scaleX, scaleY, rotation);
             i++;
         }
         return true;
@@ -88,7 +106,9 @@ static bool parse_geometry(JsonObject geom_obj, Geometry *out) {
     }
 }
 
-bool parse_geojson(const char *json_str, FeatureCollection *out_fc) {
+bool parse_geojson(const char *json_str, 
+        float origin_lon, float origin_lat, float scaleX, float scaleY, float rotation,
+        FeatureCollection *out_fc) {
     
     JsonDocument doc;
     DeserializationError error = deserializeJson(doc, json_str);
@@ -130,7 +150,8 @@ bool parse_geojson(const char *json_str, FeatureCollection *out_fc) {
 
         // Serial.printf("Feature: name=%s ", name ? name : "(null)");
         out_fc->features[i].name = name ? strdup(name) : NULL;
-        bool ok = parse_geometry(feature["geometry"], &(out_fc->features[i].geometry)); 
+        bool ok = parse_geometry(feature["geometry"], origin_lon, origin_lat, 
+                                 scaleX, scaleY, rotation, &(out_fc->features[i].geometry)); 
         if (!ok) {
             Serial.println("Failed to parse geometry for feature");
             free_feature_collection(out_fc);

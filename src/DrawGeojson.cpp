@@ -3,7 +3,7 @@
 
 void DrawGeojson(FeatureCollection *fcp,
                  LGFX_Sprite& tft,
-                 float ox, float oy, float scaleX, float scaleY,
+                 int ox, int oy,
                  uint32_t color) {
 
     //printf("Drawing %zu features:\n", fcp->count);
@@ -14,8 +14,8 @@ void DrawGeojson(FeatureCollection *fcp,
         switch (f->geometry.type) {
         case GEOM_POINT:
             {
-                float x = f->geometry.data.point.lon * scaleX + ox;
-                float y = f->geometry.data.point.lat * scaleY + oy;
+                int x = f->geometry.data.point.dx + ox;
+                int y = f->geometry.data.point.dy + oy;
                 tft.fillCircle(x, y, 2, color);
                 if (label && strlen(label) > 0) {
                     tft.setTextColor(color);
@@ -29,15 +29,15 @@ void DrawGeojson(FeatureCollection *fcp,
         case GEOM_LINESTRING: 
             {
                 const LineString *line = &f->geometry.data.line_string;
-                float startX, startY;
+                int startX, startY;
                 //printf("- %s [LineString]: %zu vertices\n", label, line->count);
                 for (size_t j = 0; j < line->count; j++) {
-                    float x = f->geometry.data.line_string.points[j].lon * scaleX + ox;
-                    float y = f->geometry.data.line_string.points[j].lat * scaleY + oy;
+                    int x = f->geometry.data.line_string.points[j].dx + ox;
+                    int y = f->geometry.data.line_string.points[j].dy + oy;
                     if (j > 0) tft.drawLine(startX, startY, x, y, color);
                     startX = x;
                     startY = y;
-                    // printf(" [%zu] Lon=%.6f Lat=%.6f x=%.4f y=%.4f\n",
+                    // printf(" [%zu] Lon=%.6f Lat=%.6f x=%d y=%d\n",
                     //        j, line->points[j].lon, line->points[j].lat, x, y);
                 }
             }

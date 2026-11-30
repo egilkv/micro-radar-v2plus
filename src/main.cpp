@@ -98,19 +98,32 @@ void loop()
   backbuffer.fillScreen(lgfx::color888(0, 0, 0));
 
   float sweepAngle = fmod(millis() / 3000.0f, 2.0f * PI);
-
+  const int center = SCREEN_SIZE_DIV_2 - 1;
+  // sweep lines on top of aircraft
   String renderScanlines = configServer.GetStoredString("scanline");
+
   if (renderScanlines.isEmpty() || renderScanlines == "true") {
     DrawScanLines(backbuffer,
-      SCREEN_SIZE_DIV_2 - 1,
-      SCREEN_SIZE_DIV_2 - 1,
-      SCREEN_SIZE_DIV_2 - 1 + (std::cos(sweepAngle) * SCREEN_SIZE_DIV_2),
-      SCREEN_SIZE_DIV_2 - 1 + (std::sin(sweepAngle) * SCREEN_SIZE_DIV_2),
-      20, 128, 5
+      center,
+      center,
+      center + (std::cos(sweepAngle) * SCREEN_SIZE_DIV_2),
+      center + (std::sin(sweepAngle) * SCREEN_SIZE_DIV_2),
+      // thickness*spacing = 20*5
+      12
     );
   }
 
   aircraftManager.Draw(backbuffer, sweepAngle);
+
+  if (renderScanlines.isEmpty() || renderScanlines == "true") {
+    DrawLeadingScanLine(backbuffer,
+      center,
+      center,
+      center + (std::cos(sweepAngle) * SCREEN_SIZE_DIV_2),
+      center + (std::sin(sweepAngle) * SCREEN_SIZE_DIV_2)
+    );
+  }
+
   backbuffer.pushSprite(0, 0);
 }
 
