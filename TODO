@@ -1,11 +1,11 @@
 
-Radar sweep stripe is far too wide
+Fixed: Radar sweep stripe is far too wide
 All green only if radar sweep is enabled
 Get rid of triangle aircraft altogether
 Circle instead of filled circle
 Check out altitude sizing
 
-Add switch:
+Add switch for:
 	Aircraft full info
 	Switch locations
 	Zoom in/out
@@ -16,13 +16,24 @@ Show IP address allocated for a few seconds and also connect error messages
 
 Simplify N/E/S/W
 
-Clip geojson against what we display
+Clip geojson against what we display. Currently too primitive algorithm
 
-Fix error with HTTP request?
+Error with HTTPS request:
+	[503615][E][ssl_client.cpp:37] _handle_error(): [start_ssl_client():264]: (-32512) SSL - Memory allocation failed
+	[503625][E][WiFiClientSecure.cpp:144] connect(): start_ssl_client: -32512
+	[GET] HTTP Error (-1): connection refused
+	[NET] Fetch failed: connection refused
+		int WiFiClientSecure::connect(IPAddress ip, uint16_t port, const char *host, co!
+		{
+			int ret = start_ssl_client(sslclient, ip, port, host, _timeout, CA_cert, _u!
+			_lastError = ret;
+			if (ret < 0) {
+				log_e("start_ssl_client: %d", ret);
+				stop();
+				return 0;
+			}
+			_connected = true;
+			return 1;
+		}
 
-NET] OK, planes: 17
-[503615][E][ssl_client.cpp:37] _handle_error(): [start_ssl_client():264]: (-32512) SSL - Memory allocation failed
-[503625][E][WiFiClientSecure.cpp:144] connect(): start_ssl_client: -32512
-[GET] HTTP Error (-1): connection refused
-[NET] Fetch failed: connection refused
-[NET] OK, planes: 16
+

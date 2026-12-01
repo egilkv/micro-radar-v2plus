@@ -4,8 +4,8 @@
 
 /* GeoJSON data structures */
 typedef struct {
-    int dx; // relative to center of radar
-    int dy;
+    short dx; // relative to center of radar
+    short dy;
     //float alt;
 } Position;
 

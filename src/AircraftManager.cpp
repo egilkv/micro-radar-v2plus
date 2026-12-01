@@ -77,7 +77,8 @@ void AircraftManager::Update()
                 trackedAircraft.emplace(icao, TrackedAircraft{ staged.state, now });
                 stats.totalPlanesTracked++;
             } else {
-                it->second.Update(staged.state, now);
+                auto [hx, hy] = ProjectCoordinateToScreen(staged.state.latitude, staged.state.longitude);
+                it->second.Update(staged.state, now, hx, hy);
             }
         }
 
@@ -152,7 +153,7 @@ void AircraftManager::NetworkTaskFunc(void* param)
     std::map<long, CachedRoute> localRoutes;
 
     while (true) {
-        vTaskDelay(pdMS_TO_TICKS(self->fetchInterval));
+        unsigned long freeheap = ESP.getFreeHeap(); // for debugging memory issues
 
         // auth
         const String token = self->authHandler.GetValidToken(
@@ -176,7 +177,7 @@ void AircraftManager::NetworkTaskFunc(void* param)
         );
 
         if (!result.success || result.statusCode != 200) {
-            Serial.print("[NET] Fetch failed: ");
+            Serial.printf("[NET] Failed, heap=%lu: ", freeheap);
             Serial.println(result.success ? String(result.statusCode) : result.errorMessage);
             continue;
         }
@@ -185,46 +186,75 @@ void AircraftManager::NetworkTaskFunc(void* param)
         deserializeJson(doc, result.response);
         auto aircraft = JsonParser::ParseArray<Aircraft>(doc["states"]);
         unsigned long now = millis();
-
-        Serial.print("[NET] OK, planes: ");
-        Serial.println(aircraft.size());
+        // for statistics:
+        int onground = 0;
+        int newones = 0;
+        int disappeared = 0;
+        int stale = 0;
 
         // update local tracked aircraft
         for (auto& ac : aircraft) {
+            if (ac.onGround) {
+                onground++;
+                continue;
+            }
             auto it = localAircraft.find(ac.icao24.get());
-            if (it == localAircraft.end())
+            if (it == localAircraft.end()) {
+                // not found, add new tracked aircraft
                 localAircraft.emplace(ac.icao24.get(), TrackedAircraft{ ac, now });
-            else
+                ++newones;
+            } else {
                 it->second.Update(ac, now);
+            }
         }
 
         // remove disappeared planes
         for (auto it = localAircraft.begin(); it != localAircraft.end(); ) {
             bool present = std::any_of(aircraft.begin(), aircraft.end(),
                 [&](const Aircraft& ac) { return ac.icao24.get() == it->first; });
-            if (!present)
+            if (!present) {
                 it = localAircraft.erase(it);
-            else
+                ++disappeared;
+            } else {
                 ++it;
+            }
         }
 
         // clean stale routes for planes no longer tracked
         for (auto it = localRoutes.begin(); it != localRoutes.end(); ) {
-            if (localAircraft.find(it->first) == localAircraft.end())
+            if (localAircraft.find(it->first) == localAircraft.end()) {
                 it = localRoutes.erase(it);
-            else
+                ++stale;
+            } else {
                 ++it;
+            }
         }
+
+        Serial.printf("[NET] OK, planes=%d onground=%d new=%d disappeared=%d stale=%d heap=%lu\n",
+                             aircraft.size(), onground, newones, disappeared, stale, freeheap);
+
+        // stage results for main loop to pick up 
+        // before fetching routes, so that the main loop can display aircraft immediately
+        xSemaphoreTake(self->dataMutex, portMAX_DELAY);
+        self->stagedAircraft = localAircraft;
+        self->stagedRoutes = localRoutes;
+        self->newDataReady = true;
+        xSemaphoreGive(self->dataMutex);
+
+        int fetched = 0;
 
         // fetch one route per plane that needs it
         constexpr unsigned long RETRY_INTERVAL = 300000;
         for (auto& [icao, tracked] : localAircraft) {
             auto it = localRoutes.find(icao);
             if (it != localRoutes.end()) {
-                if (it->second.route.length() > 0) continue;
+                if (it->second.route.length() > 0) continue; // already have a route
                 if (now - it->second.fetchedAt < RETRY_INTERVAL) continue;
             }
-
+            if (tracked.state.onGround) {
+                // no need to fetch route for planes on the ground
+                continue;
+            }
             if (tracked.state.callsign.isempty()) {
                 localRoutes[icao] = { "", now };
                 continue;
@@ -240,6 +270,7 @@ void AircraftManager::NetworkTaskFunc(void* param)
                 String iata = routeResult.response;
                 //iata.replace("-", rightarrow);
                 localRoutes[icao] = { iata, now };
+                ++fetched;
             } else {
                 localRoutes[icao] = { "", now };
             }
@@ -284,6 +315,7 @@ void AircraftManager::NetworkTaskFunc(void* param)
                         iata.replace("-", rightarrow);
                         localRoutes[icao] = { iata, now };
                     }
+                    ++fetched;
                 } else {
                     localRoutes[icao] = { "", now };
                 }
@@ -293,12 +325,19 @@ void AircraftManager::NetworkTaskFunc(void* param)
 #endif
         }
 
-        // stage results for main loop to pick up
-        xSemaphoreTake(self->dataMutex, portMAX_DELAY);
-        self->stagedAircraft = localAircraft;
-        self->stagedRoutes = localRoutes;
-        self->newDataReady = true;
-        xSemaphoreGive(self->dataMutex);
+        if (fetched > 0) {
+            Serial.printf("[NET] Fetched routes=%d\n", fetched);
+
+            // stage results for main loop to pick up
+            xSemaphoreTake(self->dataMutex, portMAX_DELAY);
+            self->stagedAircraft = localAircraft;
+            self->stagedRoutes = localRoutes;
+            self->newDataReady = true;
+            xSemaphoreGive(self->dataMutex);
+        }
+
+        // delay until next fetch
+        vTaskDelay(pdMS_TO_TICKS(self->fetchInterval));
     }
 }
 
@@ -322,10 +361,9 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
             int y0 = y;
             for (int i = 0; i < tracked.history.size(); i++) {
                 auto& entry = tracked.history[i];
-                auto [hx, hy] = ProjectCoordinateToScreen(entry.latitude, entry.longitude);
-                backbuffer.drawLine(x0, y0, hx, hy, lgfx::color888(0, 0, 150)); // dark blue
-                x0 = hx;
-                y0 = hy;
+                backbuffer.drawLine(x0, y0, entry.hx, entry.hy, lgfx::color888(0, 0, 150)); // dark blue
+                x0 = entry.hx;
+                y0 = entry.hy;
             }
         #endif
 

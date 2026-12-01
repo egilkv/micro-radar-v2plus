@@ -36,15 +36,9 @@ void free_feature_collection(FeatureCollection *fc) {
     fc->count = 0;
 }
 
-static bool is_visible(float lon, float lat, 
-                       float origin_lon, float origin_lat, float origin_radius) {
-    return lon >= origin_lon - origin_radius && lon <= origin_lon + origin_radius &&
-           lat >= origin_lat - origin_radius && lat <= origin_lat + origin_radius;
-}
-
 static void project_position(Position *pos, float lon, float lat, 
-                  float origin_lon, float origin_lat, 
-                           float scaleX, float scaleY, float rotation) {
+                             float origin_lon, float origin_lat, 
+                             float scaleX, float scaleY, float rotation) {
     float dx = (lon - origin_lon) * scaleX;
     float dy = (lat - origin_lat) * scaleY;
     if (rotation != 0.0f) {
@@ -58,6 +52,12 @@ static void project_position(Position *pos, float lon, float lat,
     }
     pos->dx = dx;
     pos->dy = dy;
+}
+
+static bool is_visible(Position *pos) {
+    #define SCREEN_RADIUS 240/2 // BUG: this should be passed in as a parameter, but for now just hardcode it
+    return pos->dx >= -SCREEN_RADIUS && pos->dx < SCREEN_RADIUS &&
+           pos->dy >= -SCREEN_RADIUS && pos->dy < SCREEN_RADIUS;
 }
 
 static bool parse_geometry(JsonObject geom_obj, float origin_lon, float origin_lat, 
@@ -84,7 +84,6 @@ static bool parse_geometry(JsonObject geom_obj, float origin_lon, float origin_l
         if (!coords) return false;
 
         size_t n = coords.size();
-        Serial.printf(" -> LineString %d coords\n", (int)n);
         out->type = GEOM_LINESTRING;
         out->data.line_string.points = (Position*)calloc(n, sizeof(Position));
         if (!out->data.line_string.points && n > 0) {
@@ -101,11 +100,23 @@ static bool parse_geometry(JsonObject geom_obj, float origin_lon, float origin_l
             }
             float lon = point[0].as<float>();
             float lat = point[1].as<float>();
+            
             //Serial.printf("  -> Waypoint %d Lon: %.6f, Lat: %.6f\n", (int)i, lon, lat);
             project_position(&out->data.line_string.points[i], lon, lat, 
                              origin_lon, origin_lat, scaleX, scaleY, rotation);
-            i++;
+            if (is_visible(&out->data.line_string.points[i])) {
+                i++;
+            } else {
+                // BUG: algorithm is too simple, it will just skip the point, 
+                //which may result in a line that is not visible at all and also
+                // false line segments.
+
+                //Serial.printf("  -> Waypoint %d Lon: %.6f, Lat: %.6f is not visible\n", (int)i, lon, lat);
+            }        
         }
+        Serial.printf(" -> LineString %d coords, %d visible\n", (int)n, (int)i);
+        out->data.line_string.count = i;
+        out->data.line_string.points = (Position*)realloc(out->data.line_string.points, i * sizeof(Position));
         return true;
     } else {
         Serial.printf("Unsupported geometry type: %s\n", geomType);
