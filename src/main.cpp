@@ -69,9 +69,9 @@ void setup()
         return String(buf);
     }
     if (var == "STAT_MILITARY") return String(s.militaryCount);
-    if (var == "STAT_LAST_MIL") return s.lastMilitaryCallsign[0] != '\0' ? ("(last: " + String(s.lastMilitaryCallsign) + ")") : "";
+    if (var == "STAT_LAST_MIL") return !s.lastMilitaryCallsign.isempty() ? ("(last: " + String(s.lastMilitaryCallsign.get()) + ")") : "";
     if (var == "STAT_EMERGENCY") return String(s.emergencyCount);
-    if (var == "STAT_LAST_EMER") return s.lastEmergencyCallsign[0] != '\0' ? ("(last: " + String(s.lastEmergencyCallsign) + " sqwk " + String(s.lastEmergencySquawk) + ")") : "";
+    if (var == "STAT_LAST_EMER") return !s.lastEmergencyCallsign.isempty() ? ("(last: " + String(s.lastEmergencyCallsign.get()) + " sqwk " + String(s.lastEmergencySquawk) + ")") : "";
     if (var == "STAT_CLOSEST") {
         if (s.closestProximity > 900000.0f) return "none yet";
         return s.closestPair1 + " / " + s.closestPair2 + " (" + String((int)s.closestProximity) + "m)";

@@ -18,18 +18,18 @@ private:
     double rad = 0.2;
 
     // display-side copy (read by main loop)
-    std::map<String, TrackedAircraft> trackedAircraft;
+    std::map<long, TrackedAircraft> trackedAircraft;
 
     struct CachedRoute {
-        String route;
+        String route; // e.c. "LHR-OSL"
         unsigned long fetchedAt;
     };
-    std::map<String, CachedRoute> routeCache;
+    std::map<long, CachedRoute> routeCache;
 
     // network task writes here, main loop swaps in
     SemaphoreHandle_t dataMutex = nullptr;
-    std::map<String, TrackedAircraft> stagedAircraft;
-    std::map<String, CachedRoute> stagedRoutes;
+    std::map<long, TrackedAircraft> stagedAircraft;
+    std::map<long, CachedRoute> stagedRoutes;
     volatile bool newDataReady = false;
 
     bool displayInfoText = true;

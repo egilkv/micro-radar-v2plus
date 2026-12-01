@@ -96,18 +96,18 @@ void AircraftManager::Update()
             airborneCount++;
 
             if (IsMilitary(tracked) && !IsHelicopter(tracked)) {
-                if (tracked.state.callsign[0] != '\0' && strcmp(tracked.state.callsign, stats.lastMilitaryCallsign) != 0) {
+                if (!tracked.state.callsign.isempty() && strcmp(tracked.state.callsign.get(), stats.lastMilitaryCallsign.get()) != 0) {
                     stats.militaryCount++;
-                    strcpy(stats.lastMilitaryCallsign, tracked.state.callsign);
+                    stats.lastMilitaryCallsign.set(tracked.state.callsign);
                 }
             }
 
             if (tracked.state.squawk == 7700
              || tracked.state.squawk == 7600 
              || tracked.state.squawk == 7500) {
-                if (strcmp(tracked.state.callsign, stats.lastEmergencyCallsign) != 0) {
+                if (strcmp(tracked.state.callsign.get(), stats.lastEmergencyCallsign.get()) != 0) {
                     stats.emergencyCount++;
-                    strcpy(stats.lastEmergencyCallsign, tracked.state.callsign);
+                    stats.lastEmergencyCallsign.set(tracked.state.callsign);
                     stats.lastEmergencySquawk = tracked.state.squawk;
                 }
             }
@@ -126,8 +126,8 @@ void AircraftManager::Update()
                 float dist = DistanceBetweenAircraft(t1, t2);
                 if (dist < stats.closestProximity) {
                     stats.closestProximity = dist;
-                    stats.closestPair1 = t1.state.callsign[0] == '\0' ? icao1 : String(t1.state.callsign);
-                    stats.closestPair2 = t2.state.callsign[0] == '\0' ? icao2 : String(t2.state.callsign);
+                    stats.closestPair1 = t1.state.callsign.isempty() ? String(icao1, HEX) : t1.state.callsign.string();
+                    stats.closestPair2 = t2.state.callsign.isempty() ? String(icao2, HEX) : t2.state.callsign.string();
                 }
             }
         }
@@ -148,8 +148,8 @@ void AircraftManager::NetworkTaskFunc(void* param)
     AircraftManager* self = static_cast<AircraftManager*>(param);
 
     // local working copies
-    std::map<String, TrackedAircraft> localAircraft;
-    std::map<String, CachedRoute> localRoutes;
+    std::map<long, TrackedAircraft> localAircraft;
+    std::map<long, CachedRoute> localRoutes;
 
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(self->fetchInterval));
@@ -191,9 +191,9 @@ void AircraftManager::NetworkTaskFunc(void* param)
 
         // update local tracked aircraft
         for (auto& ac : aircraft) {
-            auto it = localAircraft.find(ac.icao24);
+            auto it = localAircraft.find(ac.icao24.get());
             if (it == localAircraft.end())
-                localAircraft.emplace(ac.icao24, TrackedAircraft{ ac, now });
+                localAircraft.emplace(ac.icao24.get(), TrackedAircraft{ ac, now });
             else
                 it->second.Update(ac, now);
         }
@@ -201,7 +201,7 @@ void AircraftManager::NetworkTaskFunc(void* param)
         // remove disappeared planes
         for (auto it = localAircraft.begin(); it != localAircraft.end(); ) {
             bool present = std::any_of(aircraft.begin(), aircraft.end(),
-                [&](const Aircraft& ac) { return strcmp(ac.icao24, it->first.c_str()) == 0; });
+                [&](const Aircraft& ac) { return ac.icao24.get() == it->first; });
             if (!present)
                 it = localAircraft.erase(it);
             else
@@ -225,15 +225,14 @@ void AircraftManager::NetworkTaskFunc(void* param)
                 if (now - it->second.fetchedAt < RETRY_INTERVAL) continue;
             }
 
-            if (tracked.state.callsign[0] == '\0') {
+            if (tracked.state.callsign.isempty()) {
                 localRoutes[icao] = { "", now };
                 continue;
             }
-            char prefix[3];
-            memcpy(prefix, tracked.state.callsign, 2);
-            prefix[2] = '\0';
-#if 1
-            String url = "https://vrs-standing-data.adsb.lol/routes/" + String(prefix) + "/" + String(tracked.state.callsign) + ".txt";
+            String callsign = tracked.state.callsign.string();
+            String prefix = callsign.substring(0,2);
+#if 1 // simplified lookup, route only
+            String url = "https://vrs-standing-data.adsb.lol/routes/" + prefix + "/" + callsign + ".txt";
 
             HttpResult routeResult = self->http.Get(url, {}, {});
 
@@ -245,7 +244,7 @@ void AircraftManager::NetworkTaskFunc(void* param)
                 localRoutes[icao] = { "", now };
             }
 #else
-            String url = "https://vrs-standing-data.adsb.lol/routes/" + String(prefix) + "/" + String(tracked.state.callsign) + ".json";
+            String url = "https://vrs-standing-data.adsb.lol/routes/" + prefix + "/" + callsign + ".json";
 
             HttpResult routeResult = self->http.Get(url, {}, {});
 
@@ -487,17 +486,16 @@ std::pair<int, int> AircraftManager::ProjectCoordinateToScreen(float predLat, fl
 void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const
 {
     const int lineHeight = tft.fontHeight() + 1;
-    Callsign callsign;
-    strcpy(callsign, tracked.state.callsign);
-    if (callsign[0] == '\0') strcpy(callsign, "n/a")    ;
+    Callsign callsign(tracked.state.callsign.get());
+    if (callsign.isempty()) callsign.set("n/a")    ;
 
     backbuffer.setTextSize(1);
     backbuffer.setTextColor(lgfx::color888(0, 200, 0));
-    backbuffer.drawString(callsign, x + 5, y + 5);
+    backbuffer.drawString(callsign.get(), x + 5, y + 5);
 
     backbuffer.setTextColor(lgfx::color888(0, 128, 0));
     int line = 1;
-    auto it = routeCache.find(tracked.state.icao24);
+    auto it = routeCache.find(tracked.state.icao24.get());
     if (it != routeCache.end() && it->second.route.length() > 0) {
         backbuffer.drawString(it->second.route, x + 5, y + 5 + lineHeight * line);
         line++;
@@ -619,7 +617,7 @@ void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, con
 bool AircraftManager::IsMilitary(const TrackedAircraft& tracked) const
 {
     // check ICAO hex range for military blocks
-    unsigned long icaoHex = strtoul(tracked.state.icao24, nullptr, 16);
+    long icaoHex = tracked.state.icao24.get();
     if (icaoHex >= 0x3F4000 && icaoHex <= 0x3F7FFF) return true;  // Germany military
     if (icaoHex >= 0x3F8000 && icaoHex <= 0x3FBFFF) return true;  // France military
     if (icaoHex >= 0x43C000 && icaoHex <= 0x43CFFF) return true;  // UK military
@@ -627,7 +625,7 @@ bool AircraftManager::IsMilitary(const TrackedAircraft& tracked) const
     if (icaoHex >= 0xADF7C8 && icaoHex <= 0xAFFFFF) return true;  // US military
 
     // check callsign prefix
-    if (tracked.state.callsign[0] == '\0') return false;
+    if (tracked.state.callsign.isempty()) return false;
 
     static const char* prefixes[] = {
         "RRR",   // RAF (UK)
@@ -661,7 +659,7 @@ bool AircraftManager::IsMilitary(const TrackedAircraft& tracked) const
     };
 
     for (const char* prefix : prefixes) {
-        if (memcmp(tracked.state.callsign, prefix, strlen(prefix)) == 0)
+        if (tracked.state.callsign.startswith(prefix))
             return true;
     }
 
@@ -670,9 +668,7 @@ bool AircraftManager::IsMilitary(const TrackedAircraft& tracked) const
 
 bool AircraftManager::IsHelicopter(const TrackedAircraft& tracked) const
 {
-    String callsign = tracked.state.callsign;
-    callsign.trim();
-    if (callsign.isEmpty()) return false;
+    if (tracked.state.callsign.isempty()) return false;
 
     static const char* prefixes[] = {
         "SYS",     // Police/NPAS helicopters
@@ -694,7 +690,7 @@ bool AircraftManager::IsHelicopter(const TrackedAircraft& tracked) const
     };
 
     for (const char* prefix : prefixes) {
-        if (callsign.startsWith(prefix))
+        if (tracked.state.callsign.startswith(prefix))
             return true;
     }
 
@@ -709,7 +705,7 @@ uint32_t AircraftManager::GetProximityColor(const TrackedAircraft& tracked) cons
     float minDist = 999999.0f;
 
     for (const auto& [icao, other] : trackedAircraft) {
-        if (strcmp(other.state.icao24, tracked.state.icao24) == 0) continue;
+        if (other.state.icao24.get() == tracked.state.icao24.get()) continue;
         if (other.state.onGround) continue;
 
         float dist = DistanceBetweenAircraft(tracked, other);

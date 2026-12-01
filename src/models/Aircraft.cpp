@@ -25,10 +25,9 @@ namespace JsonParser {
         // a.positionSource = state[16].isNull() ? 0 : state[16].as<int>();
         a.category = state[17].isNull() ? 0 : state[17].as<int>();
 
-        ic.trim();
-        strcpy(a.icao24, ic.substring(0, sizeof(a.icao24) - 1).c_str());
+        a.icao24.set(ic);
         cs.trim();
-        strcpy(a.callsign, cs.substring(0, sizeof(a.callsign) - 1).c_str());
+        a.callsign.set(cs);
 
         return a;
     }

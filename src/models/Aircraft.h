@@ -3,11 +3,74 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <vector>
+#include <string.h>
 
 #include "JsonParser.h"
 
-typedef char Icao24[7];     // 6 chars + null terminator
-typedef char Callsign[9];   // 8 chars + null terminator
+class Icao24 {
+  private:
+    long val = -1;
+
+  public:
+    void set(String input) {
+        val = strtoul(input.c_str(), NULL, 16);
+    }
+
+    long get() const {
+        return val;
+    }
+
+    String string() const {
+        if (val < 0) return String("?");
+        String s = String(val, HEX);
+        while (s.length() < 6) s = "0" + s;
+        return s;
+    }
+};
+
+class Callsign {
+  private:
+    char data[8+1];     // 8 chars + null terminator
+  
+  public: 
+    Callsign() {
+        memset(data, '\0', sizeof(data));
+    }
+
+    Callsign(const char * input) {
+        set(input);
+    }
+
+    void set(const char* input) {
+        strncpy(data, input, sizeof(data)-1);
+        data[sizeof(data)-1] = '\0'; // ensure null-termination for string safety
+    }
+
+    void set(const Callsign input) {
+        set(input.get());
+    }
+
+    void set(String input) {
+        strncpy(data, input.c_str(), sizeof(data)-1);
+        data[sizeof(data)-1] = '\0'; // ensure null-termination for string safety
+    }
+
+    const char *get() const {
+        return data;
+    }
+    
+    String string() const {
+        return String(data);
+    }
+
+    bool startswith(const char* with) const {
+        return memcmp(data, with, strlen(with)) == 0;
+    }
+
+    bool isempty() const {
+        return data[0] == '\0';
+    }
+};
 
 // Maps to OpenSky /states/all response
 // Field indices match the documented state vector array order
