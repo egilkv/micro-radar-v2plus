@@ -5,7 +5,12 @@ Get rid of triangle aircraft altogether
 Circle instead of filled circle
 Check out altitude sizing
 
-Add switch for:
+Distance between aircraft is rather stupid since 
+distance in altitude should be treated differetly from horizontal distance. 
+For example, two aircraft at the same lat/lon but 1000m apart in altitude 
+should not be considered "close" for collision avoidance purposes.
+
+Add physical switch for:
 	Aircraft full info
 	Switch locations
 	Zoom in/out
@@ -13,6 +18,8 @@ Add switch for:
 
 Show IP address allocated for a few seconds and also connect error messages
 	STA IP Address: 192.168.1.20
+
+Does not work with large maps, runs out of memory in Json parsing
 
 Simplify N/E/S/W
 
