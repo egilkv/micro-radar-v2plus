@@ -105,38 +105,38 @@ bool Stats::IsMilitary(const TrackedAircraft& tracked) const
     if (tracked.state.callsign.isempty()) return false;
 
     static const char* prefixes[] = {
-        "RRR",   // RAF (UK)
-        "RFR",   // French Air Force
-        "GAF",   // German Air Force
-        "IAM",   // Italian Air Force
         "AME",   // Spanish Air Force
+        "ASCOT", // RAF transport
         "BAF",   // Belgian Air Force
+        "BLAZE", // UK military
+        "CFR",   // Canadian Forces
+        "CHAOS", // UK military
+        "CKTL",  // RAF training (civilian-registered)
+        "DAF",   // Danish Air Force
+        "DUKE",  // US Air Force
+        "EVIL",  // US Air Force
+        "FAF",   // Finnish Air Force
+        "GAF",   // German Air Force
+        "HUF",   // Hungarian Air Force
+        "IAM",   // Italian Air Force
+        "LOSSIE",// RAF Lossiemouth
+        "NATO",  // NATO
         "NAF",   // Netherlands Air Force
         "NOW",   // Norwegian Air Force
-        "DAF",   // Danish Air Force
-        "SVF",   // Swedish Air Force
-        "FAF",   // Finnish Air Force
         "PLF",   // Polish Air Force
-        "HUF",   // Hungarian Air Force
-        "CFR",   // Canadian Forces
-        "RCH",   // US Air Mobility Command
-        "EVIL",  // US Air Force
-        "DUKE",  // US Air Force
-        "REACH", // US Air Mobility Command
-        "NATO",  // NATO
-        "ASCOT", // RAF transport
-        "CKTL",  // RAF training (civilian-registered)
         "PRF",   // RAF training
-        "TOPCAT",// UK military
-        "LOSSIE",// RAF Lossiemouth
-        "VIPER", // UK military
+        "RCH",   // US Air Mobility Command
+        "REACH", // US Air Mobility Command
+        "RFR",   // French Air Force
+        "RRR",   // RAF (UK)
+        "SVF",   // Swedish Air Force
         "TANGO", // UK military
-        "CHAOS", // UK military
-        "BLAZE", // UK military
+        "TOPCAT",// UK military
+        "VIPER", // UK military
     };
 
     for (const char* prefix : prefixes) {
-        if (tracked.state.callsign.startswith(prefix))
+        if (prefix[0] && tracked.state.callsign.startswith(prefix))
             return true;
     }
 
@@ -148,26 +148,27 @@ bool Stats::IsHelicopter(const TrackedAircraft& tracked) const
     if (tracked.state.callsign.isempty()) return false;
 
     static const char* prefixes[] = {
-        "SYS",     // Police/NPAS helicopters
-        "HLE",     // NPAS helicopters
-        "NPAS",    // National Police Air Service
+        "CGRD",    // Coastguard        
+        "COAST",   // Coastguard
+        "DOC",     // Norwegian medical helicopter
         "HELIMED", // Air Ambulance
         "HEM",     // HEMS (Helicopter Emergency Medical)
-        "RESCUE",  // Search and rescue
-        "COAST",   // Coastguard
-        "CGRD",    // Coastguard
-        "SAR",     // Search and rescue
-        "LIFE",    // Air ambulance
-        "LNO",     // Norwegian civil helicopters
-        "DOC",     // Norwegian medical helicopter
         "HEP",     // Norwegian police helicopter
         "HKS",     // CHC Helicopter Service
+        "HLE",     // NPAS helicopters
+        "LIFE",    // Air ambulance
+        "LNO",     // Norwegian civilian helicopter
         "LTR",     // Norwegian Lufttransport
-        "NHE",     // Norwegian  Nord Helikopter
+        "NPAS",    // National Police Air Service
+        "NHE",     // Norwegian Nord Helikopter
+        "RESCUE",  // Search and rescue
+        "SAR",     // Search and rescue
+        "SWV",     // Swedish medical helicopter
+        "SYS",     // Police/NPAS helicopters
     };
 
     for (const char* prefix : prefixes) {
-        if (tracked.state.callsign.startswith(prefix))
+        if (prefix[0] && tracked.state.callsign.startswith(prefix))
             return true;
     }
 

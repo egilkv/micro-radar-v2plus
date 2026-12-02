@@ -176,9 +176,8 @@ void AircraftManager::NetworkTaskFunc(void* param)
             for (auto& ac : aircraft) {
                 auto it = localAircraft.find(ac.icao24.get());
                 if (it == localAircraft.end()) {
-                    if (ac.onGround) {
-                        ++onground;
-                    } else  { // not found and in air, add new
+                    if (ac.onGround) { // not found and on ground, ignore
+                    } else { // not found and in air, add new
                         localAircraft.emplace(ac.icao24.get(), TrackedAircraft{ ac, now });
                         ++newones;
                     }
@@ -217,8 +216,8 @@ void AircraftManager::NetworkTaskFunc(void* param)
             }
         }
 
-        Serial.printf("[NET] OK, existing=%d onground=%d new=%d disappeared=%d stale=%d heap=%lu->%lu\n",
-                existing, onground, newones, disappeared, stale, freeheap, ESP.getFreeHeap());
+        Serial.printf("[NET] OK planes=%d, new=%d, onground=%d disappeared=%d stale=%d heap=%lu->%lu\n",
+                           existing+newones, newones, onground, disappeared, stale, freeheap, ESP.getFreeHeap());
 
         // stage results for main loop to pick up 
         // before fetching routes, so that the main loop can display aircraft immediately
@@ -330,6 +329,30 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
 {
     DrawRadarCircles(backbuffer);
 
+#if HAVE_MAP
+    if (displayMap) {
+        // draw map below everything else
+        map_fc.Draw(backbuffer,
+                    SCREEN_CENTRE, SCREEN_CENTRE, 
+                    lgfx::color888(80, 80, 0)); // brown-ish
+    }
+#endif // HAVE_MAP
+
+#if HAVE_HISTORY
+    for (auto& [icao, tracked] : trackedAircraft) {
+        // show history trail first so it does not appear on top of other info
+        int x0;
+        int y0;
+        for (int i = 0; i < tracked.history.size(); i++) {
+            auto& entry = tracked.history[i];
+            if (i > 0) {
+                backbuffer.drawLine(x0, y0, entry.hx, entry.hy, lgfx::color888(0, 0, 120)); // dark blue
+            }
+            x0 = entry.hx;
+            y0 = entry.hy;
+        }
+    }
+#endif
     for (auto& [icao, tracked] : trackedAircraft) {
         if (tracked.state.onGround) continue; // should not happen
 
@@ -338,18 +361,6 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         ScreenXY screen = ProjectCoordinateToScreen(pred);
         int x = screen.first;
         int y = screen.second;
-
-        // show history trail first so it appears on top of other info
-        #if HAVE_HISTORY
-            int x0 = x;
-            int y0 = y;
-            for (int i = 0; i < tracked.history.size(); i++) {
-                auto& entry = tracked.history[i];
-                backbuffer.drawLine(x0, y0, entry.hx, entry.hy, lgfx::color888(0, 0, 100)); // dark blue
-                x0 = entry.hx;
-                y0 = entry.hy;
-            }
-        #endif
 
         uint32_t color = (stats.IsMilitary(tracked) && !stats.IsHelicopter(tracked))
             ? lgfx::color888(0, 100, 255)
@@ -401,15 +412,6 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         DrawVelocity(backbuffer, x, y, tracked);
         DrawSquawkAlert(backbuffer, x, y, tracked);
     }
-
-#if HAVE_MAP
-    if (displayMap) {
-        //  draw map
-        map_fc.Draw(backbuffer,
-                    SCREEN_CENTRE, SCREEN_CENTRE, 
-                    lgfx::color888(80, 80, 0)); // brown-ish
-    }
-#endif // HAVE_MAP
 }
 
 void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
