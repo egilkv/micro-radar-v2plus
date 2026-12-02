@@ -9,7 +9,7 @@ Add switch for:
 	Aircraft full info
 	Switch locations
 	Zoom in/out
-	Settings
+	Settings, display IP address, etc
 
 Show IP address allocated for a few seconds and also connect error messages
 	STA IP Address: 192.168.1.20

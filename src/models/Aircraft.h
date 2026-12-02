@@ -43,7 +43,7 @@ class Callsign {
 
     void set(const char* input) {
         strncpy(data, input, sizeof(data)-1);
-        data[sizeof(data)-1] = '\0'; // ensure null-termination for string safety
+        data[sizeof(data)-1] = '\0'; // ensure NUL-termination
     }
 
     void set(const Callsign input) {
@@ -52,7 +52,7 @@ class Callsign {
 
     void set(String input) {
         strncpy(data, input.c_str(), sizeof(data)-1);
-        data[sizeof(data)-1] = '\0'; // ensure null-termination for string safety
+        data[sizeof(data)-1] = '\0'; // ensure NUL-termination
     }
 
     const char *get() const {
@@ -88,10 +88,10 @@ struct Aircraft {
     float  trueTrack;       // [10] heading in degrees clockwise from north
     float  verticalRate;    // [11] climb/descent rate in m/s (positive = climbing)
     // [12] sensors — null unless filtered by sensor, skipped
-    float  geoAltitude;     // [13] geometric altitude in metres
-    int   squawk;          // [14] transponder 4 digit squawk code, -1 if unknown
-    // bool   spi;             // [15] special purpose indicator flag
-    // int    positionSource;  // [16] 0=ADS-B, 1=ASTERIX, 2=MLAT, 3=FLARM
+    // float  geoAltitude;  // [13] geometric altitude in metres
+    int   squawk;           // [14] transponder 4 digit squawk code, -1 if unknown
+    // bool   spi;          // [15] special purpose indicator flag
+    // int    positionSource;// [16] 0=ADS-B, 1=ASTERIX, 2=MLAT, 3=FLARM
     int    category;        // [17] aircraft category (0=unknown, see docs for full list)
 };
 

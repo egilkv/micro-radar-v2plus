@@ -19,7 +19,7 @@ namespace JsonParser {
         a.trueTrack = state[10].isNull() ? 0.0f : state[10].as<float>();
         a.verticalRate = state[11].isNull() ? 0.0f : state[11].as<float>();
         // state[12] = sensors, skipped
-        a.geoAltitude = state[13].isNull() ? 0.0f : state[13].as<float>();
+        // a.geoAltitude = state[13].isNull() ? 0.0f : state[13].as<float>();
         a.squawk = state[14].isNull() ? -1 : state[14].as<int>();
         // a.spi = state[15].isNull() ? false : state[15].as<bool>();
         // a.positionSource = state[16].isNull() ? 0 : state[16].as<int>();

@@ -30,7 +30,8 @@ private:
     SemaphoreHandle_t dataMutex = nullptr;
     std::map<long, TrackedAircraft> stagedAircraft;
     std::map<long, CachedRoute> stagedRoutes;
-    volatile bool newDataReady = false;
+    volatile bool newAircraftReady = false;
+    volatile bool newRoutesReady = false;
 
     bool displayInfoText = true;
     bool displayTriangles = true;

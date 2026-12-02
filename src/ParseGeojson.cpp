@@ -7,6 +7,8 @@
 #include "Geojson.h"
 #include <ArduinoJson.h>
 
+#include "Screen.h"
+
 /* memory cleanup helpers */
 static void free_linestring(LineString *r) {
     free(r->points);
@@ -55,7 +57,6 @@ static void project_position(Position *pos, float lon, float lat,
 }
 
 static bool is_visible(Position *pos) {
-    #define SCREEN_RADIUS 240/2 // BUG: this should be passed in as a parameter, but for now just hardcode it
     return pos->dx >= -SCREEN_RADIUS && pos->dx < SCREEN_RADIUS &&
            pos->dy >= -SCREEN_RADIUS && pos->dy < SCREEN_RADIUS;
 }
@@ -93,6 +94,7 @@ static bool parse_geometry(JsonObject geom_obj, float origin_lon, float origin_l
         out->data.line_string.count = n;
 
         size_t i = 0;
+        bool prev_visible = false;
         for (JsonArray point : coords) {
             if (point.size() < 2) {
                 free_geometry(out);
@@ -100,19 +102,22 @@ static bool parse_geometry(JsonObject geom_obj, float origin_lon, float origin_l
             }
             float lon = point[0].as<float>();
             float lat = point[1].as<float>();
+            Position newpos;
             
             //Serial.printf("  -> Waypoint %d Lon: %.6f, Lat: %.6f\n", (int)i, lon, lat);
-            project_position(&out->data.line_string.points[i], lon, lat, 
+            project_position(&newpos, lon, lat, 
                              origin_lon, origin_lat, scaleX, scaleY, rotation);
-            if (is_visible(&out->data.line_string.points[i])) {
-                i++;
+            bool visible = is_visible(&newpos);
+            if (prev_visible || visible) {
+                if (!prev_visible && i > 0) {
+                    // signify that line restarts
+                    out->data.line_string.points[i++] = { POS_SKIP, POS_SKIP };
+                }
+                out->data.line_string.points[i++] = newpos;
             } else {
-                // BUG: algorithm is too simple, it will just skip the point, 
-                //which may result in a line that is not visible at all and also
-                // false line segments.
-
                 //Serial.printf("  -> Waypoint %d Lon: %.6f, Lat: %.6f is not visible\n", (int)i, lon, lat);
-            }        
+            }    
+            prev_visible = visible;    
         }
         Serial.printf(" -> LineString %d coords, %d visible\n", (int)n, (int)i);
         out->data.line_string.count = i;

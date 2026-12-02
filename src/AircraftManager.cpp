@@ -68,73 +68,89 @@ void AircraftManager::Initialise()
 void AircraftManager::Update()
 {
     // merge new data from background task if available
-    if (newDataReady && xSemaphoreTake(dataMutex, 0) == pdTRUE) {
+    if ((newAircraftReady || newRoutesReady) && xSemaphoreTake(dataMutex, 0) == pdTRUE) {
         unsigned long now = millis();
+        int newones = 0;
+        int deleted = 0;
 
-        for (auto& [icao, staged] : stagedAircraft) {
-            auto it = trackedAircraft.find(icao);
-            if (it == trackedAircraft.end()) {
-                trackedAircraft.emplace(icao, TrackedAircraft{ staged.state, now });
-                stats.totalPlanesTracked++;
-            } else {
-                auto [hx, hy] = ProjectCoordinateToScreen(staged.state.latitude, staged.state.longitude);
-                it->second.Update(staged.state, now, hx, hy);
-            }
-        }
-
-        // remove planes no longer in staged data
-        for (auto it = trackedAircraft.begin(); it != trackedAircraft.end(); ) {
-            if (stagedAircraft.find(it->first) == stagedAircraft.end())
-                it = trackedAircraft.erase(it);
-            else
-                ++it;
-        }
-
-        // update stats
-        int airborneCount = 0;
-        for (auto& [icao, tracked] : trackedAircraft) {
-            if (tracked.state.onGround) continue;
-            airborneCount++;
-
-            if (IsMilitary(tracked) && !IsHelicopter(tracked)) {
-                if (!tracked.state.callsign.isempty() && strcmp(tracked.state.callsign.get(), stats.lastMilitaryCallsign.get()) != 0) {
-                    stats.militaryCount++;
-                    stats.lastMilitaryCallsign.set(tracked.state.callsign);
+        if (newAircraftReady) {
+            for (auto& [icao, staged] : stagedAircraft) {
+                auto it = trackedAircraft.find(icao);
+                if (it == trackedAircraft.end()) {
+                    trackedAircraft.emplace(icao, TrackedAircraft{ staged.state, now });
+                    stats.totalPlanesTracked++;
+                    newones++;
+                } else {
+                    // existing aircraft, update state and history
+                    auto [hx, hy] = ProjectCoordinateToScreen(staged.state.latitude, staged.state.longitude);
+                    it->second.Update(staged.state, now, hx, hy);
                 }
             }
 
-            if (tracked.state.squawk == 7700
-             || tracked.state.squawk == 7600 
-             || tracked.state.squawk == 7500) {
-                if (strcmp(tracked.state.callsign.get(), stats.lastEmergencyCallsign.get()) != 0) {
-                    stats.emergencyCount++;
-                    stats.lastEmergencyCallsign.set(tracked.state.callsign);
-                    stats.lastEmergencySquawk = tracked.state.squawk;
+            // remove planes no longer in staged data
+            for (auto it = trackedAircraft.begin(); it != trackedAircraft.end(); ) {
+                if (stagedAircraft.find(it->first) == stagedAircraft.end()) {
+                    it = trackedAircraft.erase(it);
+                    ++deleted;
+                } else {
+                    ++it;
                 }
             }
-        }
 
-        if (airborneCount > stats.peakPlanes) {
-            stats.peakPlanes = airborneCount;
-            stats.peakTime = now;
-        }
+            // update stats
+            int airborneCount = 0;
+            for (auto& [icao, tracked] : trackedAircraft) {
+                if (tracked.state.onGround) continue;
+                airborneCount++;
 
-        // check closest proximity
-        for (auto& [icao1, t1] : trackedAircraft) {
-            if (t1.state.onGround) continue;
-            for (auto& [icao2, t2] : trackedAircraft) {
-                if (icao1 >= icao2 || t2.state.onGround) continue;
-                float dist = DistanceBetweenAircraft(t1, t2);
-                if (dist < stats.closestProximity) {
-                    stats.closestProximity = dist;
-                    stats.closestPair1 = t1.state.callsign.isempty() ? String(icao1, HEX) : t1.state.callsign.string();
-                    stats.closestPair2 = t2.state.callsign.isempty() ? String(icao2, HEX) : t2.state.callsign.string();
+                if (IsMilitary(tracked) && !IsHelicopter(tracked)) {
+                    if (!tracked.state.callsign.isempty() && strcmp(tracked.state.callsign.get(), stats.lastMilitaryCallsign.get()) != 0) {
+                        stats.militaryCount++;
+                        stats.lastMilitaryCallsign.set(tracked.state.callsign);
+                    }
+                }
+
+                if (tracked.state.squawk == 7700
+                 || tracked.state.squawk == 7600 
+                 || tracked.state.squawk == 7500) {
+                    if (strcmp(tracked.state.callsign.get(), stats.lastEmergencyCallsign.get()) != 0) {
+                        stats.emergencyCount++;
+                        stats.lastEmergencyCallsign.set(tracked.state.callsign);
+                        stats.lastEmergencySquawk = tracked.state.squawk;
+                    }   
                 }
             }
+
+            if (airborneCount > stats.peakPlanes) {
+                stats.peakPlanes = airborneCount;
+                stats.peakTime = now;
+            }
+
+            // check closest proximity
+            for (auto& [icao1, t1] : trackedAircraft) {
+                if (t1.state.onGround) continue;
+                for (auto& [icao2, t2] : trackedAircraft) {
+                    if (icao1 >= icao2 || t2.state.onGround) continue;
+                    float dist = DistanceBetweenAircraft(t1, t2);
+                    if (dist < stats.closestProximity) {
+                        stats.closestProximity = dist;
+                        stats.closestPair1 = t1.state.callsign.isempty() ? String(icao1, HEX) : t1.state.callsign.string();
+                        stats.closestPair2 = t2.state.callsign.isempty() ? String(icao2, HEX) : t2.state.callsign.string();
+                    }
+                }
+            }
+
+            newAircraftReady = false;
+
+            Serial.printf("[UPDATE] planes=%d new=%d deleted=%d heap=%lu\n",
+                 trackedAircraft.size(), newones, deleted, ESP.getFreeHeap());
         }
 
-        routeCache = stagedRoutes;
-        newDataReady = false;
+        if (newRoutesReady) {
+            routeCache = std::move(stagedRoutes);
+            newRoutesReady = false;
+        }
+
         xSemaphoreGive(dataMutex);
     }
 
@@ -194,17 +210,21 @@ void AircraftManager::NetworkTaskFunc(void* param)
 
         // update local tracked aircraft
         for (auto& ac : aircraft) {
-            if (ac.onGround) {
-                onground++;
-                continue;
-            }
             auto it = localAircraft.find(ac.icao24.get());
             if (it == localAircraft.end()) {
-                // not found, add new tracked aircraft
-                localAircraft.emplace(ac.icao24.get(), TrackedAircraft{ ac, now });
-                ++newones;
+                if (ac.onGround) {
+                    ++onground;
+                } else  { // not found and in air, add new
+                    localAircraft.emplace(ac.icao24.get(), TrackedAircraft{ ac, now });
+                    ++newones;
+                }
             } else {
-                it->second.Update(ac, now);
+                if (ac.onGround) {
+                    it = localAircraft.erase(it);
+                    ++onground;
+                } else {
+                    it->second.Update(ac, now);
+                }
             }
         }
 
@@ -230,15 +250,14 @@ void AircraftManager::NetworkTaskFunc(void* param)
             }
         }
 
-        Serial.printf("[NET] OK, planes=%d onground=%d new=%d disappeared=%d stale=%d heap=%lu\n",
-                             aircraft.size(), onground, newones, disappeared, stale, freeheap);
+        Serial.printf("[NET] OK, planes=%d ground=%d new=%d disappeared=%d stale=%d heap=%lu->%lu\n",
+                 aircraft.size(), onground, newones, disappeared, stale, freeheap, ESP.getFreeHeap());
 
         // stage results for main loop to pick up 
         // before fetching routes, so that the main loop can display aircraft immediately
         xSemaphoreTake(self->dataMutex, portMAX_DELAY);
         self->stagedAircraft = localAircraft;
-        self->stagedRoutes = localRoutes;
-        self->newDataReady = true;
+        self->newAircraftReady = true;
         xSemaphoreGive(self->dataMutex);
 
         int fetched = 0;
@@ -330,9 +349,8 @@ void AircraftManager::NetworkTaskFunc(void* param)
 
             // stage results for main loop to pick up
             xSemaphoreTake(self->dataMutex, portMAX_DELAY);
-            self->stagedAircraft = localAircraft;
             self->stagedRoutes = localRoutes;
-            self->newDataReady = true;
+            self->newRoutesReady = true;
             xSemaphoreGive(self->dataMutex);
         }
 

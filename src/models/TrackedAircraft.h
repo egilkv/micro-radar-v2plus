@@ -5,7 +5,7 @@
 #include <cstddef>
 
 #define HAVE_HISTORY 1 // show track history of aircraft
-#define TRACKED_AIRCRAFT_HISTORY 10 // max size of history of observed positions
+#define TRACKED_AIRCRAFT_HISTORY 20 // max size of history of observed positions
 
 struct TrackedAircraft {
     Aircraft state;

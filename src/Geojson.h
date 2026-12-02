@@ -2,6 +2,8 @@
 
 #include <LovyanGFX.hpp>
 
+#define POS_SKIP 0x7FFF // signals a skipped position in a linestring, e.g. when a point is outside the visible area
+
 /* GeoJSON data structures */
 typedef struct {
     short dx; // relative to center of radar
