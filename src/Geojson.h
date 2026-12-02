@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Types.h"
 #include <LovyanGFX.hpp>
 
 #define POS_SKIP 0x7FFF // signals a skipped position in a linestring, e.g. when a point is outside the visible area
@@ -38,20 +39,29 @@ typedef struct {
     Geometry geometry;
 } Feature;
 
-typedef struct {
-    Feature *features;
-    size_t count;
-} FeatureCollection;
+class FeatureCollection {
+  private:
+    Feature *featurep;
+    int count;
+    int originalCount; // for statistics/debugging
 
-/* functions*/
-void free_feature_collection(FeatureCollection *fc);
-
-bool parse_geojson(const char *json_str, 
-                  float origin_lon, float origin_lat, 
-                  float scaleX, float scaleY, float rotation,
-                  FeatureCollection *out_fc); 
-
-void DrawGeojson(FeatureCollection *fcp,
-                 LGFX_Sprite& tft,
+  public:
+    FeatureCollection() : featurep(NULL), count(0) {}
+    ~FeatureCollection() {
+        Clear();
+    }
+    int GetMapFeatures() const { return count; }
+    int GetOriginalMapFeatures() const { return originalCount; }
+    void Clear();
+    bool Parse(const char *json_str, 
+                  LonLat origin, 
+                  float scaleX, float scaleY, float rotation);
+    void Draw(LGFX_Sprite& tft,
                  int ox, int oy,
-                 uint32_t color);
+                 uint32_t color) const;
+   
+} ;
+
+
+
+

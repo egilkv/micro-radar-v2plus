@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include "Types.h"
 #include "models/TrackedAircraft.h"
 
 // stats (since last reboot)
@@ -16,12 +17,18 @@ private:
     String closestPair1;
     String closestPair2;
     int peakPlanes = 0;
-    unsigned long peakTime = 0;
+    Timestamp peakTime = 0;
+    Timestamp rebootTime;
+
 public:
+    Stats() {
+        rebootTime = millis();
+    }
     void CountNew() {
         totalPlanesTracked++;
     }
     String Get(const String& var) const;
+    String Time2str(Timestamp stamp) const;
     void Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned long now);
     float DistanceBetweenAircraft(const TrackedAircraft& a, const TrackedAircraft& b) const;
     bool IsMilitary(const TrackedAircraft& tracked) const;

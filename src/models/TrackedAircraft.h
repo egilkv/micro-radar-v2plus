@@ -5,33 +5,36 @@
 #include <cstddef>
 
 #define HAVE_HISTORY 1 // show track history of aircraft
-#define TRACKED_AIRCRAFT_HISTORY 20 // max size of history of observed positions
+#define TRACKED_AIRCRAFT_HISTORY 50 // max size of history of observed positions
+#if SCREEN_SIZE <= 255
+    typedef unsigned char h_coord; // 8-bit screen coordinates
+#else
+    typedef short h_coord; // 16-bit screen coordinates
+#endif
 
 struct TrackedAircraft {
     Aircraft state;
-    unsigned long lastSeen;
+    Timestamp lastSeen;
 
     #if HAVE_HISTORY
     typedef struct {
-        short hx; // screen coordinates of historical position
-        short hy;
+        h_coord hx; // screen coordinates of historical position
+        h_coord hy;
     } PositionHistory;
 
     std::vector<PositionHistory> history;
     #endif
 
     // blending state
-    float blendFromLat = 0.0f;
-    float blendFromLon = 0.0f;
+    LonLat blendFrom = { 0.0f, 0.0f };
     float blendAlpha = 1.0f;  // 1.0 = blend complete, no interpolation active
 
-    unsigned long lastTick = 0;
+    Timestamp lastTick = 0;
 
     // first appearance, no blend needed
-    TrackedAircraft(const Aircraft& ac, unsigned long now)
+    TrackedAircraft(const Aircraft& ac, Timestamp now)
         : state(ac), lastSeen(now),
-        blendFromLat(ac.latitude),
-        blendFromLon(ac.longitude),
+        blendFrom({ ac.longitude, ac.latitude }),
         blendAlpha(1.0f) {
     }
 
@@ -40,11 +43,9 @@ struct TrackedAircraft {
     }
 
     // subsequent update — blend from current visual position
-    void Update(const Aircraft& newState, unsigned long now) {
+    void Update(const Aircraft& newState, Timestamp now) {
         // capture visual position at moment of update before switching state
-        auto [curLat, curLon] = GetDisplayPosition();
-        blendFromLat = curLat;
-        blendFromLon = curLon;
+        blendFrom = GetDisplayPosition();;
         blendAlpha = 0.0f;  // restart blend
 
         state = newState;
@@ -52,22 +53,22 @@ struct TrackedAircraft {
     }
 
     // update with screen coordinates for history tracking
-    void Update(const Aircraft& newState, unsigned long now, short hx, short hy) {
+    void Update(const Aircraft& newState, Timestamp now, ScreenXY hxy) {
         #if HAVE_HISTORY
-            // update history
+            // update history, new entries are added to the end of the vector
             if (history.size() < TRACKED_AIRCRAFT_HISTORY) {
                 history.resize(history.size()+1);
+            } else {
+                // shift history down to make room for new entry at end
+                memmove(&history[0], &history[1], (TRACKED_AIRCRAFT_HISTORY-1) * sizeof(PositionHistory));
             }
-            for (int i = history.size() - 1; i > 0; i--) {
-                history[i] = history[i - 1];
-            }
-            history[0] = { hx, hy };
+            history[history.size() - 1] = { (h_coord)hxy.first, (h_coord)hxy.second };
         #endif
         Update(newState, now);
     }
 
     void Tick() {
-        unsigned long now = millis();
+        Timestamp now = millis();
         float deltaSeconds = (now - lastTick) / 1000.0f;
         lastTick = now;
 
@@ -75,22 +76,22 @@ struct TrackedAircraft {
         blendAlpha = min(blendAlpha + deltaSeconds * blendSpeed, 1.0f);
     }
 
-    std::pair<float, float> GetDisplayPosition() const {
-        auto [deadLat, deadLon] = PredictPosition();
+    LonLat GetDisplayPosition() const {
+        LonLat predict = PredictPosition();
 
         if (blendAlpha >= 1.0f)
-            return { deadLat, deadLon };
+            return predict;
 
         // ease-in-out for smoother feel
         float t = blendAlpha * blendAlpha * (3.0f - 2.0f * blendAlpha);
 
         return {
-            blendFromLat + t * (deadLat - blendFromLat),
-            blendFromLon + t * (deadLon - blendFromLon)
+            blendFrom.first + t * (predict.first - blendFrom.first),
+            blendFrom.second + t * (predict.second - blendFrom.second)
         };
     }
 
-    std::pair<float, float> PredictPosition() const {
+    LonLat PredictPosition() const {
         float dataAgeOnArrival = 0.0f;
         if (state.timePosition > 0 && state.lastContact > 0)
             dataAgeOnArrival = (float)(state.lastContact - state.timePosition);
@@ -100,9 +101,9 @@ struct TrackedAircraft {
 
         float headingRad = radians(state.trueTrack);
         const float latMetersPerDeg = 111320.0f;
-        float deltaLat = (state.velocity * dt * cos(headingRad)) / latMetersPerDeg;
         float deltaLon = (state.velocity * dt * sin(headingRad)) / (latMetersPerDeg * cos(radians(state.latitude)));
+        float deltaLat = (state.velocity * dt * cos(headingRad)) / latMetersPerDeg;
 
-        return { state.latitude + deltaLat, state.longitude + deltaLon };
+        return { state.longitude + deltaLon, state.latitude + deltaLat };
     }
 };

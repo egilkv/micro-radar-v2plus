@@ -3,11 +3,18 @@
 #include <HTTPClient.h>
 #include <vector>
 
-struct HttpResult {
-    bool success;           // Whether the request succeeded
-    int statusCode;         // HTTP status code (0 if network error)
-    String response;        // Response body (empty on error)
-    String errorMessage;    // Error description if success == false
+class HttpResult {
+public:
+    bool success = false;        // Whether the request succeeded
+    int statusCode = 0;          // HTTP status code (0 if network error)
+    String errorMessage = "";    // Error description if success == false
+    String response;             // Response body (empty on error)
+    // WiFiClient& response;     // Response stream (valid if success == true)
+    // WiFiClient dummy; 
+    // BUG: stream mode doesn't work, at least with https
+
+    HttpResult() : /* response(dummy) */ response("") {
+    }
 };
 
 class HttpRequestManager

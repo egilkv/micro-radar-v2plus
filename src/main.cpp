@@ -28,7 +28,7 @@ AircraftManager aircraftManager(configServer, authHandler, http, tft);
 void setup()
 {
   Serial.begin(115200);
-  // delay(1000); // avoids immediate serial output being cut off - uncomment if needed
+  delay(5*1000); // avoids immediate serial output being cut off - uncomment if needed
 
   // initialise LGFX + screen
   tft.init();
@@ -55,28 +55,9 @@ void setup()
 
   // begin background server for configuration
   configServer.statsProvider = [](const String& var) -> String {
-    const auto& s = aircraftManager.GetStats();
-    if (var == "STAT_TOTAL") return String(s.totalPlanesTracked);
-    if (var == "STAT_PEAK") return String(s.peakPlanes);
-    if (var == "STAT_PEAK_TIME") {
-        if (s.peakTime == 0) return "n/a";
-        unsigned long elapsed = millis() - s.peakTime;
-        time_t peakEpoch = time(nullptr) - (elapsed / 1000);
-        struct tm t;
-        localtime_r(&peakEpoch, &t);
-        char buf[6];
-        snprintf(buf, sizeof(buf), "%02d:%02d", t.tm_hour, t.tm_min);
-        return String(buf);
-    }
-    if (var == "STAT_MILITARY") return String(s.militaryCount);
-    if (var == "STAT_LAST_MIL") return !s.lastMilitaryCallsign.isempty() ? ("(last: " + String(s.lastMilitaryCallsign.get()) + ")") : "";
-    if (var == "STAT_EMERGENCY") return String(s.emergencyCount);
-    if (var == "STAT_LAST_EMER") return !s.lastEmergencyCallsign.isempty() ? ("(last: " + String(s.lastEmergencyCallsign.get()) + " sqwk " + String(s.lastEmergencySquawk) + ")") : "";
-    if (var == "STAT_CLOSEST") {
-        if (s.closestProximity > 900000.0f) return "none yet";
-        return s.closestPair1 + " / " + s.closestPair2 + " (" + String((int)s.closestProximity) + "m)";
-    }
-    return "";
+    if (var == "STAT_MAP_FEATURES") return String(aircraftManager.GetMap().GetMapFeatures());
+    if (var == "STAT_MAP_ORIGINAL") return String(aircraftManager.GetMap().GetOriginalMapFeatures());
+    return aircraftManager.GetStats().Get(var);
   };
   configServer.Initialise();
 
@@ -87,7 +68,8 @@ void setup()
 void loop()
 {
   // reboot if heap is critically low (prevents silent crashes from fragmentation)
-  if (ESP.getFreeHeap() < 20000) {
+  // BUG: tune this, and also report somehow
+  if (ESP.getFreeHeap() < 30000) {
     ESP.restart();
   }
 
@@ -112,6 +94,7 @@ void loop()
 
   aircraftManager.Draw(backbuffer, sweepAngle);
 
+  // leading sweep line on top of aircraft
   if (renderScanlines.isEmpty() || renderScanlines == "true") {
     DrawLeadingScanLine(backbuffer,
       SCREEN_CENTRE, SCREEN_CENTRE,

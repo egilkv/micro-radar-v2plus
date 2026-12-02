@@ -22,7 +22,7 @@ String HttpRequestManager::BuildQueryString(const std::vector<std::pair<String, 
 }
 
 HttpResult HttpRequestManager::Get(const String& url, const std::vector<std::pair<String, String>>& params, const std::vector<std::pair<String, String>>& headers) {
-    HttpResult result{ false, 0, "", "" };
+    HttpResult result;
 
     const String queryParams = BuildQueryString(params);
     const String fullUrl = url + queryParams;
@@ -39,8 +39,11 @@ HttpResult HttpRequestManager::Get(const String& url, const std::vector<std::pai
     result.statusCode = responseCode;
 
     if (responseCode > 0) {
+        // Serial.printf("[GET] OK length=%d\n", http.getSize());
         result.success = true;
         result.response = http.getString();
+        // result.response = http.getStream();
+        // result.response.setTimeout(10000); // wait up to 10 seconds
     }
     else {
         result.success = false;
@@ -57,7 +60,7 @@ HttpResult HttpRequestManager::Get(const String& url, const std::vector<std::pai
 
 HttpResult HttpRequestManager::Post(const String& url, const String& body, const std::vector<std::pair<String, String>>& headers)
 {
-    HttpResult result{ false, 0, "", "" };
+    HttpResult result;
 
     http.begin(url);
 
@@ -71,8 +74,11 @@ HttpResult HttpRequestManager::Post(const String& url, const String& body, const
     result.statusCode = responseCode;
 
     if (responseCode > 0) {
+        // Serial.printf("[POST] OK length=%d\n", http.getSize());
         result.success = true;
         result.response = http.getString();
+        // result.response = http.getStream();
+        // result.response.setTimeout(1000); // wait up to 10 seconds
     }
     else {
         result.success = false;

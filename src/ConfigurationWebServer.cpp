@@ -15,12 +15,13 @@ static const char CONFIG_HTML[] PROGMEM = R"(
             <legend class="px-2">Configure Micro Radar</legend>
 
             <div class="mb-4 p-3 border border-green-800 text-sm">
-                <div class="text-green-400 mb-2 font-bold">Stats (since last reboot)</div>
+                <div class="text-green-400 mb-2 font-bold">Stats (since last reboot at %STAT_REBOOT_TIME%)</div>
                 <div>Planes tracked: %STAT_TOTAL%</div>
                 <div>Peak simultaneous: %STAT_PEAK% (at %STAT_PEAK_TIME%)</div>
                 <div>Military spotted: %STAT_MILITARY% %STAT_LAST_MIL%</div>
                 <div>Emergencies: %STAT_EMERGENCY% %STAT_LAST_EMER%</div>
                 <div>Closest pass: %STAT_CLOSEST%</div>
+                <div>Map features: %STAT_MAP_FEATURES% of %STAT_MAP_ORIGINAL%</div>
             </div>
 
             <form id="cfg" action="/save" method="POST" class="flex flex-col gap-4 sm:gap-2">
@@ -51,20 +52,33 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                     </label>
                 </div>
 
-                <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                    <span>Radius (in &deg;):</span>
-                    <input
-                        name="radius"
-                        type="number"
-                        min="0.000001"
-                        step="0.000001"
-                        max="2.499999"
-                        value='%RADIUS%'
-                        class="flex-1 border border-green-500 bg-gray-900 w-full px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
-                </label>
+                <div class="flex flex-col sm:flex-row gap-4 sm:justify-between">
+                    <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                        <span>Radius (in &deg;):</span>
+                        <input
+                            name="radius"
+                            type="number"
+                            min="0.000001"
+                            step="0.000001"
+                            max="2.499999"
+                            value='%RADIUS%'
+                            class="flex-1 border border-green-500 bg-gray-900 w-full px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
+                    </label>
+                    <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                        <span>Screen rotation (in &deg;):</span>
+                        <input
+                            name="rotation"
+                            type="number"
+                            step="0.5"
+                            min="-180"
+                            max="180"
+                            value="%ROTATION%"
+                            class="w-20 border border-green-500 bg-gray-900 px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
+                    </label>
+                </div>
 
                 <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                    <span>OpenSkyAPI Client ID:</span>
+                    <span>OpenSkyAPI client ID:</span>
                     <input
                         name="opensky-id"
                         value='%OPENSKY_ID%'
@@ -72,11 +86,20 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                 </label>
 
                 <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                    <span>OpenSkyAPI Client Secret:</span>
+                    <span>OpenSkyAPI secret:</span>
                     <input
                         name="opensky-secret"
                         value='%OPENSKY_SECRET%'
                         class="flex-1 border border-green-500 bg-gray-900 w-full px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
+                </label>
+
+                <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                    <span>Units:</span>
+                    <select name="units" class="px-3 sm:px-1 bg-black text-green-500 border border-green-500">
+                        <option value="imperial" %UNITS_IMPERIAL%>Imperial (mph,ft)</option>
+                        <option value="metric" %UNITS_METRIC%>Metric (km/h,m)</option>
+                        <option value="aviation" %UNITS_AVIATION%>Aviation (kt,FL)</option>
+                    </select>
                 </label>
 
                 <div class="flex flex-col sm:flex-row gap-4 sm:justify-between">
@@ -89,7 +112,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Aircraft Info:</span>
+                        <span>Aircraft info:</span>
                         <input
                             name="infotext"
                             type="checkbox"
@@ -97,23 +120,18 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Directional Aircraft:</span>
+                        <span>Directional aircraft:</span>
                         <input
                             name="triangle"
                             type="checkbox"
                             %TRIANGLE%
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row gap-4 sm:justify-between">
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Units:</span>
-                        <select name="units" class="px-3 sm:px-1 bg-black text-green-500 border border-green-500">
-                            <option value="imperial" %UNITS_IMPERIAL%>Imperial (mph / ft)</option>
-                            <option value="metric" %UNITS_METRIC%>Metric (km/h / m)</option>
-                            <option value="aviation" %UNITS_AVIATION%>Aviation (kt / FL)</option>
-                        </select>
-                    </label>
-                    <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Altitude Sizing:</span>
+                        <span>Altitude sizing:</span>
                         <input
                             name="altsize"
                             type="checkbox"
@@ -121,7 +139,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Radar Ping:</span>
+                        <span>Radar ping:</span>
                         <input
                             name="ping"
                             type="checkbox"
@@ -129,7 +147,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Range Labels:</span>
+                        <span>Range labels:</span>
                         <input
                             name="rangelabels"
                             type="checkbox"
@@ -137,19 +155,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Screen Rotation:</span>
-                        <input
-                            name="rotation"
-                            type="number"
-                            step="0.5"
-                            min="-180"
-                            max="180"
-                            value="%ROTATION%"
-                            class="w-20 border border-green-500 bg-gray-900 px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
-                        <span class="text-sm text-gray-400">degrees</span>
-                    </label>
-                    <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Show Map:</span>
+                        <span>Show map:</span>
                         <input
                             name="showmap"
                             type="checkbox"

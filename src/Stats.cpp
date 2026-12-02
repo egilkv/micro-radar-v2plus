@@ -1,31 +1,36 @@
 
-
-
 #include "Stats.h"
 
 String Stats::Get(const String& var) const {
 
-    if (var == "STAT_TOTAL") return String(totalPlanesTracked);
-    if (var == "STAT_PEAK") return String(peakPlanes);
-    if (var == "STAT_PEAK_TIME") {
-        if (peakTime == 0) return "n/a";
-        unsigned long elapsed = millis() - peakTime;
-        time_t peakEpoch = time(nullptr) - (elapsed / 1000);
-        struct tm t;
-        localtime_r(&peakEpoch, &t);
-        char buf[6];
-        snprintf(buf, sizeof(buf), "%02d:%02d", t.tm_hour, t.tm_min);
-        return String(buf);
-    }
-    if (var == "STAT_MILITARY") return String(militaryCount);
-    if (var == "STAT_LAST_MIL") return !lastMilitaryCallsign.isempty() ? ("(last: " + String(lastMilitaryCallsign.get()) + ")") : "";
-    if (var == "STAT_EMERGENCY") return String(emergencyCount);
-    if (var == "STAT_LAST_EMER") return !lastEmergencyCallsign.isempty() ? ("(last: " + String(lastEmergencyCallsign.get()) + " sqwk " + String(lastEmergencySquawk) + ")") : "";
+    if (var == "STAT_TOTAL")       return String(totalPlanesTracked);
+    if (var == "STAT_PEAK")        return String(peakPlanes);
+    if (var == "STAT_PEAK_TIME")   return Time2str(peakTime);
+    if (var == "STAT_REBOOT_TIME") return Time2str(rebootTime);
+    if (var == "STAT_MILITARY")    return String(militaryCount);
+    if (var == "STAT_LAST_MIL")    return !lastMilitaryCallsign.isempty() ? ("(last: " + String(lastMilitaryCallsign.get()) + ")") : "";
+    if (var == "STAT_EMERGENCY")   return String(emergencyCount);
+    if (var == "STAT_LAST_EMER")   return !lastEmergencyCallsign.isempty() ? ("(last: " + String(lastEmergencyCallsign.get()) + " sqwk " + String(lastEmergencySquawk) + ")") : "";
     if (var == "STAT_CLOSEST") {
         if (closestProximity > 900000.0f) return "none yet";
         return closestPair1 + " / " + closestPair2 + " (" + String((int)closestProximity) + "m)";
     }
     return "";
+}
+
+String Stats::Time2str(Timestamp stamp) const {
+    char buf[6];
+    if (stamp == 0) {
+        strcpy(buf, "n/a");
+    } else {
+        unsigned long elapsed = millis() - stamp;
+        time_t epoch = time(nullptr) - (elapsed / 1000);
+        struct tm t;
+        localtime_r(&epoch, &t);
+        snprintf(buf, sizeof(buf), "%02d:%02d", t.tm_hour, t.tm_min);
+    }
+    return String(buf);
+
 }
 
 void Stats::Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned long now)
@@ -76,11 +81,11 @@ void Stats::Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned lo
 
 float Stats::DistanceBetweenAircraft(const TrackedAircraft& a, const TrackedAircraft& b) const
 {
-    auto [latA, lonA] = a.GetDisplayPosition();
-    auto [latB, lonB] = b.GetDisplayPosition();
+    LonLat posA = a.GetDisplayPosition();
+    LonLat posB = b.GetDisplayPosition();
 
-    const float dLat = (latB - latA) * 111320.0f;
-    const float dLon = (lonB - lonA) * 111320.0f * cos(radians(latA));
+    const float dLat = (posB.second - posA.second) * DEG2KM * 1000.0; // convert to meters
+    const float dLon = (posB.first - posA.first) * DEG2KM * 1000.0 * cos(radians(posA.second  + posB.second) / 2);
     const float dAlt = a.state.baroAltitude - b.state.baroAltitude;
 
     return sqrt(dLat * dLat + dLon * dLon + dAlt * dAlt);

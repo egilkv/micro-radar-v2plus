@@ -6,25 +6,20 @@
 #include "Screen.h"
 #include <cmath>
 
-const char rightarrow[] = { ">" }; // right arrow character in LGFX built-in font
 
 #if HAVE_MAP
-
-#include "Geojson.h"
-const char map_geojson[] = {
+// Actual GeoJSON map data
+static const char map_geojson[] = {
 #include "../map/map_geojson.hex"
 };
-
-FeatureCollection map_fc;
 #endif
-
 
 void AircraftManager::Initialise()
 {
     // get centre point + radius
-    lat = configServer.GetStoredString("latitude").toDouble();
-    lon = configServer.GetStoredString("longitude").toDouble();
-    rad = configServer.GetStoredString("radius").toDouble();
+    origin = { configServer.GetStoredString("longitude").toFloat(), 
+               configServer.GetStoredString("latitude").toFloat() };
+    radius = configServer.GetStoredString("radius").toDouble();
 
     // configuration
     const String renderText = configServer.GetStoredString("infotext");
@@ -60,98 +55,64 @@ void AircraftManager::Initialise()
 
     fetchInterval = MS_PER_DAY / dailyRequestBudget;
 
-    // start background network task
-    dataMutex = xSemaphoreCreateMutex();
+#if HAVE_MAP
+    if (displayMap) {
+        float scaleY = -SCREEN_RADIUS / radius;
+        float scaleX = -scaleY * LonScale();
+        map_fc.Parse(map_geojson, origin, scaleX, scaleY, screenRotation);
+    }
+#endif // HAVE_MAP
+
+    // start background network task with 10KB stack (to handle JSON parsing)
+    aircraftMutex = xSemaphoreCreateMutex();
+    routesMutex = xSemaphoreCreateMutex();
     xTaskCreate(NetworkTaskFunc, "network", 10240, this, 1, nullptr);
 }
 
 void AircraftManager::Update()
 {
     // merge new data from background task if available
-    if ((newAircraftReady || newRoutesReady) && xSemaphoreTake(dataMutex, 0) == pdTRUE) {
-        unsigned long now = millis();
+    if (newAircraftReady && xSemaphoreTake(aircraftMutex, 0) == pdTRUE) {
+        Timestamp now = millis();
         int newones = 0;
         int deleted = 0;
 
-        if (newAircraftReady) {
-            for (auto& [icao, staged] : stagedAircraft) {
-                auto it = trackedAircraft.find(icao);
-                if (it == trackedAircraft.end()) {
-                    trackedAircraft.emplace(icao, TrackedAircraft{ staged.state, now });
-                    stats.totalPlanesTracked++;
-                    newones++;
-                } else {
-                    // existing aircraft, update state and history
-                    auto [hx, hy] = ProjectCoordinateToScreen(staged.state.latitude, staged.state.longitude);
-                    it->second.Update(staged.state, now, hx, hy);
-                }
+        for (auto& [icao, staged] : stagedAircraft) {
+            auto it = trackedAircraft.find(icao);
+            if (it == trackedAircraft.end()) {
+               trackedAircraft.emplace(icao, TrackedAircraft{ staged.state, now });
+                stats.CountNew();
+                newones++;
+            } else {
+                // existing aircraft, update state and history
+                ScreenXY hist = ProjectCoordinateToScreen({ staged.state.longitude, staged.state.latitude });
+                it->second.Update(staged.state, now, hist);
             }
-
-            // remove planes no longer in staged data
-            for (auto it = trackedAircraft.begin(); it != trackedAircraft.end(); ) {
-                if (stagedAircraft.find(it->first) == stagedAircraft.end()) {
-                    it = trackedAircraft.erase(it);
-                    ++deleted;
-                } else {
-                    ++it;
-                }
-            }
-
-            // update stats
-            int airborneCount = 0;
-            for (auto& [icao, tracked] : trackedAircraft) {
-                if (tracked.state.onGround) continue;
-                airborneCount++;
-
-                if (IsMilitary(tracked) && !IsHelicopter(tracked)) {
-                    if (!tracked.state.callsign.isempty() && strcmp(tracked.state.callsign.get(), stats.lastMilitaryCallsign.get()) != 0) {
-                        stats.militaryCount++;
-                        stats.lastMilitaryCallsign.set(tracked.state.callsign);
-                    }
-                }
-
-                if (tracked.state.squawk == 7700
-                 || tracked.state.squawk == 7600 
-                 || tracked.state.squawk == 7500) {
-                    if (strcmp(tracked.state.callsign.get(), stats.lastEmergencyCallsign.get()) != 0) {
-                        stats.emergencyCount++;
-                        stats.lastEmergencyCallsign.set(tracked.state.callsign);
-                        stats.lastEmergencySquawk = tracked.state.squawk;
-                    }   
-                }
-            }
-
-            if (airborneCount > stats.peakPlanes) {
-                stats.peakPlanes = airborneCount;
-                stats.peakTime = now;
-            }
-
-            // check closest proximity
-            for (auto& [icao1, t1] : trackedAircraft) {
-                if (t1.state.onGround) continue;
-                for (auto& [icao2, t2] : trackedAircraft) {
-                    if (icao1 >= icao2 || t2.state.onGround) continue;
-                    float dist = DistanceBetweenAircraft(t1, t2);
-                    if (dist < stats.closestProximity) {
-                        stats.closestProximity = dist;
-                        stats.closestPair1 = t1.state.callsign.isempty() ? String(icao1, HEX) : t1.state.callsign.string();
-                        stats.closestPair2 = t2.state.callsign.isempty() ? String(icao2, HEX) : t2.state.callsign.string();
-                    }
-                }
-            }
-
-            newAircraftReady = false;
-
-            Serial.printf("[UPDATE] planes=%d new=%d deleted=%d heap=%lu\n",
-                 trackedAircraft.size(), newones, deleted, ESP.getFreeHeap());
         }
 
-        if (newRoutesReady) {
-            routeCache = std::move(stagedRoutes);
-            newRoutesReady = false;
+        // remove planes no longer in staged data
+        for (auto it = trackedAircraft.begin(); it != trackedAircraft.end(); ) {
+            if (stagedAircraft.find(it->first) == stagedAircraft.end()) {
+                it = trackedAircraft.erase(it);
+                ++deleted;
+            } else {
+                ++it;
+            }
         }
+        stagedAircraft.clear();
+        newAircraftReady = false;
+        xSemaphoreGive(aircraftMutex);
 
-        xSemaphoreGive(dataMutex);
+        stats.Update(trackedAircraft, now);
+
+        Serial.printf("[UPDATE] planes=%d new=%d deleted=%d heap=%lu\n",
+                 trackedAircraft.size(), newones, deleted, ESP.getFreeHeap());   
+    }
+
+    if (newRoutesReady && xSemaphoreTake(routesMutex, 0) == pdTRUE) {
+        routeCache = std::move(stagedRoutes);  
+        newRoutesReady = false;
+        xSemaphoreGive(routesMutex);
     }
 
     // tick all aircraft for position interpolation
@@ -184,10 +145,10 @@ void AircraftManager::NetworkTaskFunc(void* param)
         HttpResult result = self->http.Get(
             "https://opensky-network.org/api/states/all",
             {
-              {"lamin", String(self->lat - self->rad)},
-              {"lamax", String(self->lat + self->rad)},
-              {"lomin", String(self->lon - self->rad / self->LonScale())},
-              {"lomax", String(self->lon + self->rad / self->LonScale())}
+              {"lamin", String(self->origin.second - self->radius)},
+              {"lamax", String(self->origin.second + self->radius)},
+              {"lomin", String(self->origin.first - self->radius / self->LonScale())},
+              {"lomax", String(self->origin.first + self->radius / self->LonScale())}
             },
             headers
         );
@@ -198,47 +159,53 @@ void AircraftManager::NetworkTaskFunc(void* param)
             continue;
         }
 
-        JsonDocument doc;
-        deserializeJson(doc, result.response);
-        auto aircraft = JsonParser::ParseArray<Aircraft>(doc["states"]);
-        unsigned long now = millis();
-        // for statistics:
+        Timestamp now = millis();
+        // for debug:
+        int existing = 0;
         int onground = 0;
         int newones = 0;
         int disappeared = 0;
         int stale = 0;
 
-        // update local tracked aircraft
-        for (auto& ac : aircraft) {
-            auto it = localAircraft.find(ac.icao24.get());
-            if (it == localAircraft.end()) {
-                if (ac.onGround) {
-                    ++onground;
-                } else  { // not found and in air, add new
-                    localAircraft.emplace(ac.icao24.get(), TrackedAircraft{ ac, now });
-                    ++newones;
-                }
-            } else {
-                if (ac.onGround) {
-                    it = localAircraft.erase(it);
-                    ++onground;
+        {
+            JsonDocument doc;
+            deserializeJson(doc, result.response);
+            auto aircraft = JsonParser::ParseArray<Aircraft>(doc["states"]);
+
+            // update local tracked aircraft
+            for (auto& ac : aircraft) {
+                auto it = localAircraft.find(ac.icao24.get());
+                if (it == localAircraft.end()) {
+                    if (ac.onGround) {
+                        ++onground;
+                    } else  { // not found and in air, add new
+                        localAircraft.emplace(ac.icao24.get(), TrackedAircraft{ ac, now });
+                        ++newones;
+                    }
                 } else {
-                    it->second.Update(ac, now);
+                    if (ac.onGround) {
+                        it = localAircraft.erase(it);
+                        ++onground;
+                    } else {
+                        it->second.Update(ac, now);
+                        ++existing;
+                    }
+                }
+            }
+
+            // remove disappeared planes
+            for (auto it = localAircraft.begin(); it != localAircraft.end(); ) {
+                bool present = std::any_of(aircraft.begin(), aircraft.end(),
+                    [&](const Aircraft& ac) { return ac.icao24.get() == it->first; });
+                if (!present) {
+                    it = localAircraft.erase(it);
+                    ++disappeared;
+                } else {
+                    ++it;
                 }
             }
         }
 
-        // remove disappeared planes
-        for (auto it = localAircraft.begin(); it != localAircraft.end(); ) {
-            bool present = std::any_of(aircraft.begin(), aircraft.end(),
-                [&](const Aircraft& ac) { return ac.icao24.get() == it->first; });
-            if (!present) {
-                it = localAircraft.erase(it);
-                ++disappeared;
-            } else {
-                ++it;
-            }
-        }
 
         // clean stale routes for planes no longer tracked
         for (auto it = localRoutes.begin(); it != localRoutes.end(); ) {
@@ -250,15 +217,15 @@ void AircraftManager::NetworkTaskFunc(void* param)
             }
         }
 
-        Serial.printf("[NET] OK, planes=%d ground=%d new=%d disappeared=%d stale=%d heap=%lu->%lu\n",
-                 aircraft.size(), onground, newones, disappeared, stale, freeheap, ESP.getFreeHeap());
+        Serial.printf("[NET] OK, existing=%d onground=%d new=%d disappeared=%d stale=%d heap=%lu->%lu\n",
+                existing, onground, newones, disappeared, stale, freeheap, ESP.getFreeHeap());
 
         // stage results for main loop to pick up 
         // before fetching routes, so that the main loop can display aircraft immediately
-        xSemaphoreTake(self->dataMutex, portMAX_DELAY);
-        self->stagedAircraft = localAircraft;
+        xSemaphoreTake(self->aircraftMutex, portMAX_DELAY);
+        self->stagedAircraft = localAircraft; // make a copy for main loop to read
         self->newAircraftReady = true;
-        xSemaphoreGive(self->dataMutex);
+        xSemaphoreGive(self->aircraftMutex);
 
         int fetched = 0;
 
@@ -280,7 +247,7 @@ void AircraftManager::NetworkTaskFunc(void* param)
             }
             String callsign = tracked.state.callsign.string();
             String prefix = callsign.substring(0,2);
-#if 1 // simplified lookup, route only
+#if 1 // simplified lookup, route only, ignores direction of travel
             String url = "https://vrs-standing-data.adsb.lol/routes/" + prefix + "/" + callsign + ".txt";
 
             HttpResult routeResult = self->http.Get(url, {}, {});
@@ -292,7 +259,7 @@ void AircraftManager::NetworkTaskFunc(void* param)
                 ++fetched;
             } else {
                 localRoutes[icao] = { "", now };
-            }
+            }   
 #else
             String url = "https://vrs-standing-data.adsb.lol/routes/" + prefix + "/" + callsign + ".json";
 
@@ -348,10 +315,10 @@ void AircraftManager::NetworkTaskFunc(void* param)
             Serial.printf("[NET] Fetched routes=%d\n", fetched);
 
             // stage results for main loop to pick up
-            xSemaphoreTake(self->dataMutex, portMAX_DELAY);
-            self->stagedRoutes = localRoutes;
+            xSemaphoreTake(self->routesMutex, portMAX_DELAY);
+            self->stagedRoutes = localRoutes; // make a copy for main loop to read
             self->newRoutesReady = true;
-            xSemaphoreGive(self->dataMutex);
+            xSemaphoreGive(self->routesMutex);
         }
 
         // delay until next fetch
@@ -364,14 +331,13 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
     DrawRadarCircles(backbuffer);
 
     for (auto& [icao, tracked] : trackedAircraft) {
-        if (tracked.state.onGround) continue;
+        if (tracked.state.onGround) continue; // should not happen
 
         tracked.Tick();
-        auto [predLat, predLon] = tracked.GetDisplayPosition();
-        auto [x, y] = ProjectCoordinateToScreen(predLat, predLon);
-
-        // BUG: do not bother drawing aircraft outside 2x screen bounds
-        // if (x < -SCREEN_SIZE || x > SCREEN_SIZE || y < -SCREEN_SIZE || y > SCREEN_SIZE) continue;
+        LonLat pred = tracked.GetDisplayPosition();
+        ScreenXY screen = ProjectCoordinateToScreen(pred);
+        int x = screen.first;
+        int y = screen.second;
 
         // show history trail first so it appears on top of other info
         #if HAVE_HISTORY
@@ -379,13 +345,13 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
             int y0 = y;
             for (int i = 0; i < tracked.history.size(); i++) {
                 auto& entry = tracked.history[i];
-                backbuffer.drawLine(x0, y0, entry.hx, entry.hy, lgfx::color888(0, 0, 150)); // dark blue
+                backbuffer.drawLine(x0, y0, entry.hx, entry.hy, lgfx::color888(0, 0, 100)); // dark blue
                 x0 = entry.hx;
                 y0 = entry.hy;
             }
         #endif
 
-        uint32_t color = (IsMilitary(tracked) && !IsHelicopter(tracked))
+        uint32_t color = (stats.IsMilitary(tracked) && !stats.IsHelicopter(tracked))
             ? lgfx::color888(0, 100, 255)
             : GetProximityColor(tracked);
 
@@ -407,7 +373,7 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
             backbuffer.drawCircle(x, y, radius - 1, lgfx::color888(0, alpha / 2, 0));
 
             if (angleDiff < 0.2f) {
-                if (tracked.state.category == 7 || IsHelicopter(tracked))
+                if (tracked.state.category == 7 || stats.IsHelicopter(tracked))
                     backbuffer.fillCircle(x, y, 3, lgfx::color888(255, 255, 255));
                 else
                     DrawAircraftTriangle(backbuffer, x, y, tracked, lgfx::color888(255, 255, 255), 1.3f);
@@ -417,7 +383,7 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         if (displayInfoText)
             DrawAircraftInfo(backbuffer, x, y, tracked);
 
-        if (tracked.state.category == 7 || IsHelicopter(tracked)) {
+        if (tracked.state.category == 7 || stats.IsHelicopter(tracked)) {
             float altFactor = 1.0f;
             if (useAltitudeScaling) {
                 altFactor = 1.6f - (tracked.state.baroAltitude / 12000.0f) * 0.9f;
@@ -435,6 +401,15 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         DrawVelocity(backbuffer, x, y, tracked);
         DrawSquawkAlert(backbuffer, x, y, tracked);
     }
+
+#if HAVE_MAP
+    if (displayMap) {
+        //  draw map
+        map_fc.Draw(backbuffer,
+                    SCREEN_CENTRE, SCREEN_CENTRE, 
+                    lgfx::color888(80, 80, 0)); // brown-ish
+    }
+#endif // HAVE_MAP
 }
 
 void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
@@ -468,7 +443,7 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
     }
 
     if (displayRangeLabels) {
-        float fullDistKm = rad * 111.32f;
+        float fullDistKm = radius * DEG2KM;
         backbuffer.setTextSize(1);
         backbuffer.setTextColor(lgfx::color888(0, 64, 0));
 
@@ -494,34 +469,16 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
             backbuffer.drawString(label, SCREEN_CENTRE + (int)rx, SCREEN_CENTRE + (int)ry - tft.fontHeight());
         }
     }
-
-#if HAVE_MAP
-    if (displayMap) {
-        // generate data structure from embedded geojson map
-        static int parsed_map = 0;
-        if (!parsed_map) {
-            float scaleY = -SCREEN_RADIUS / rad;
-            float scaleX = -scaleY * LonScale();
-            parse_geojson(map_geojson, lon, lat, scaleX, scaleY, screenRotation, &map_fc);
-            parsed_map = 1;
-        }
-
-        //  draw map
-        DrawGeojson(&map_fc, backbuffer,
-                    SCREEN_CENTRE, SCREEN_CENTRE, 
-                    lgfx::color888(80, 80, 0)); // brown-ish
-    }
-#endif // HAVE_MAP
 }
 
-std::pair<int, int> AircraftManager::ProjectCoordinateToScreen(float predLat, float predLon) const
+ScreenXY AircraftManager::ProjectCoordinateToScreen(LonLat pred) const
 {
 
-    const float dLon = (predLon - lon) * LonScale();
-    const float dLat = predLat - lat;
+    const float dLon = (pred.first - origin.first) * LonScale();
+    const float dLat = pred.second - origin.second;
 
-    float normX = dLon / rad;
-    float normY = -dLat / rad;
+    float normX = dLon / radius;
+    float normY = -dLat / radius;
 
     if (screenRotation != 0.0f) {
         float angle = radians(screenRotation);
@@ -533,8 +490,8 @@ std::pair<int, int> AircraftManager::ProjectCoordinateToScreen(float predLat, fl
         normY = ry;
     }
 
-    const int x = static_cast<int>(SCREEN_CENTRE + normX * SCREEN_RADIUS);
-    const int y = static_cast<int>(SCREEN_CENTRE + normY * SCREEN_RADIUS);
+    const short x = static_cast<short>(SCREEN_CENTRE + normX * SCREEN_RADIUS);
+    const short y = static_cast<short>(SCREEN_CENTRE + normY * SCREEN_RADIUS);
 
     return { x, y };
 }
@@ -626,18 +583,6 @@ void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y
     backbuffer.fillTriangle(nx, ny, wrx, wry, tx, ty, color);
 }
 
-float AircraftManager::DistanceBetweenAircraft(const TrackedAircraft& a, const TrackedAircraft& b) const
-{
-    auto [latA, lonA] = a.GetDisplayPosition();
-    auto [latB, lonB] = b.GetDisplayPosition();
-
-    const float dLat = (latB - latA) * 111320.0f;
-    const float dLon = (lonB - lonA) * 111320.0f * LonScale();
-    const float dAlt = a.state.baroAltitude - b.state.baroAltitude;
-
-    return sqrt(dLat * dLat + dLon * dLon + dAlt * dAlt);
-}
-
 void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const
 {
     auto [sinA, cosA] = ScreenAngle(tracked);
@@ -670,89 +615,6 @@ void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, con
     }
 }
 
-bool AircraftManager::IsMilitary(const TrackedAircraft& tracked) const
-{
-    // check ICAO hex range for military blocks
-    long icaoHex = tracked.state.icao24.get();
-    if (icaoHex >= 0x3F4000 && icaoHex <= 0x3F7FFF) return true;  // Germany military
-    if (icaoHex >= 0x3F8000 && icaoHex <= 0x3FBFFF) return true;  // France military
-    if (icaoHex >= 0x43C000 && icaoHex <= 0x43CFFF) return true;  // UK military
-    if (icaoHex >= 0x478100 && icaoHex <= 0x4781FF) return true;  // Norway military
-    if (icaoHex >= 0xADF7C8 && icaoHex <= 0xAFFFFF) return true;  // US military
-
-    // check callsign prefix
-    if (tracked.state.callsign.isempty()) return false;
-
-    static const char* prefixes[] = {
-        "RRR",   // RAF (UK)
-        "RFR",   // French Air Force
-        "GAF",   // German Air Force
-        "IAM",   // Italian Air Force
-        "AME",   // Spanish Air Force
-        "BAF",   // Belgian Air Force
-        "NAF",   // Netherlands Air Force
-        "NOW",   // Norwegian Air Force
-        "DAF",   // Danish Air Force
-        "SVF",   // Swedish Air Force
-        "FAF",   // Finnish Air Force
-        "PLF",   // Polish Air Force
-        "HUF",   // Hungarian Air Force
-        "CFR",   // Canadian Forces
-        "RCH",   // US Air Mobility Command
-        "EVIL",  // US Air Force
-        "DUKE",  // US Air Force
-        "REACH", // US Air Mobility Command
-        "NATO",  // NATO
-        "ASCOT", // RAF transport
-        "CKTL",  // RAF training (civilian-registered)
-        "PRF",   // RAF training
-        "TOPCAT",// UK military
-        "LOSSIE",// RAF Lossiemouth
-        "VIPER", // UK military
-        "TANGO", // UK military
-        "CHAOS", // UK military
-        "BLAZE", // UK military
-    };
-
-    for (const char* prefix : prefixes) {
-        if (tracked.state.callsign.startswith(prefix))
-            return true;
-    }
-
-    return false;
-}
-
-bool AircraftManager::IsHelicopter(const TrackedAircraft& tracked) const
-{
-    if (tracked.state.callsign.isempty()) return false;
-
-    static const char* prefixes[] = {
-        "SYS",     // Police/NPAS helicopters
-        "HLE",     // NPAS helicopters
-        "NPAS",    // National Police Air Service
-        "HELIMED", // Air Ambulance
-        "HEM",     // HEMS (Helicopter Emergency Medical)
-        "RESCUE",  // Search and rescue
-        "COAST",   // Coastguard
-        "CGRD",    // Coastguard
-        "SAR",     // Search and rescue
-        "LIFE",    // Air ambulance
-        "LNO",     // Norwegian civil helicopters
-        "DOC",     // Norwegian medical helicopter
-        "HEP",     // Norwegian police helicopter
-        "HKS",     // CHC Helicopter Service
-        "LTR",     // Norwegian Lufttransport
-        "NHE",     // Norwegian  Nord Helikopter
-    };
-
-    for (const char* prefix : prefixes) {
-        if (tracked.state.callsign.startswith(prefix))
-            return true;
-    }
-
-    return false;
-}
-
 uint32_t AircraftManager::GetProximityColor(const TrackedAircraft& tracked) const
 {
     constexpr float CLOSE_THRESHOLD = 2000.0f;   // 2km — red
@@ -764,7 +626,7 @@ uint32_t AircraftManager::GetProximityColor(const TrackedAircraft& tracked) cons
         if (other.state.icao24.get() == tracked.state.icao24.get()) continue;
         if (other.state.onGround) continue;
 
-        float dist = DistanceBetweenAircraft(tracked, other);
+        float dist = stats.DistanceBetweenAircraft(tracked, other);
         if (dist < minDist) minDist = dist;
     }
 
@@ -777,7 +639,7 @@ uint32_t AircraftManager::GetProximityColor(const TrackedAircraft& tracked) cons
 
 float AircraftManager::LonScale() const {
     // at latitudes outside the equator, longitudes scale differently
-    float cs = cos(radians(lat));
+    float cs = cos(radians(origin.second));
     if (cs <= 0.01) cs = 0.01; // safety valve for extreme latitudes
     return cs; 
 }
