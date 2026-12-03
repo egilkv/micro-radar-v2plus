@@ -55,6 +55,14 @@ struct TrackedAircraft {
         lastSeen = now;
     }
 
+    // there may be a new route
+    void UpdateRoute(String &newroute, Timestamp latest) {
+        if (latest > fetched) { // update route too?
+            route = newroute;
+            fetched = latest;
+        }
+    }
+
     // update with screen coordinates for history tracking
     void Update(const Aircraft& newState, Timestamp now, ScreenXY hxy) {
         #if HAVE_HISTORY

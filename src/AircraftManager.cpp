@@ -78,6 +78,7 @@ void AircraftManager::Update()
                     // existing aircraft, update state and history
                     ScreenXY hist = ProjectCoordinateToScreen({ staged.state.longitude, staged.state.latitude });
                     it->second.Update(staged.state, now, hist);
+                    it->second.UpdateRoute(staged.route, staged.fetched); // update route too?   
                 }
             }
 
@@ -105,10 +106,9 @@ void AircraftManager::Update()
             // update routes only
             for (auto& [icao, staged] : stagedAircraft) {
                 auto it = trackedAircraft.find(icao);
-                if (it != trackedAircraft.end() && staged.fetched > it->second.fetched) {
+                if (it != trackedAircraft.end()) {
                     // existing aircraft, update route 
-                    it->second.route = staged.route;
-                    it->second.fetched = staged.fetched;
+                    it->second.UpdateRoute(staged.route, staged.fetched); 
                 }
             }
         }     
