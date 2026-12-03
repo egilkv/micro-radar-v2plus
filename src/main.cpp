@@ -9,6 +9,7 @@
 #include "HttpRequestManager.h"
 #include "OpenSkyAuthTokenHandler.h"
 #include "AircraftManager.h"
+#include "NetworkTask.h"
 #include "DrawHelpers.h"
 
 #include "models/Aircraft.h"
@@ -22,8 +23,8 @@ WiFiManager wm;
 ConfigurationWebServer configServer;
 HttpRequestManager http;
 OpenSkyAuthTokenHandler authHandler(http);
-
-AircraftManager aircraftManager(configServer, authHandler, http, tft);
+NetworkTask network(http, authHandler);
+AircraftManager aircraftManager(configServer, network, tft);
 
 void setup()
 {

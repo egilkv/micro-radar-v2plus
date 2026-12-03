@@ -107,3 +107,8 @@ struct TrackedAircraft {
         return { state.longitude + deltaLon, state.latitude + deltaLat };
     }
 };
+
+struct CachedRoute {
+    String route; // e.g. "LHR-OSL"
+    Timestamp fetchedAt;
+};

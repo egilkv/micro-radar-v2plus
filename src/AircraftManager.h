@@ -1,13 +1,12 @@
 #pragma once
 
 #include <map>
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
 
 #include "Types.h"
 #include "models/TrackedAircraft.h"
 #include "Stats.h"
 #include "Geojson.h"
+#include "NetworkTask.h"
 #include "ConfigurationWebServer.h"
 #include "OpenSkyAuthTokenHandler.h"
 #include "LGFX.h"
@@ -20,23 +19,10 @@ private:
     LonLat origin = { 0.0, 0.0 };
     double radius = 0.2;
 
-    // display-side copy (read by main loop)
+    // display-side copy of list held by network task (read by main loop)
     std::map<long, TrackedAircraft> trackedAircraft;
 
-    struct CachedRoute {
-        String route; // e.g. "LHR-OSL"
-        Timestamp fetchedAt;
-    };
     std::map<long, CachedRoute> routeCache;
-
-    // network task writes here, main loop swaps in
-    SemaphoreHandle_t aircraftMutex = nullptr;
-    std::map<long, TrackedAircraft> stagedAircraft;
-    volatile bool newAircraftReady = false;
-
-    SemaphoreHandle_t routesMutex = nullptr;
-    std::map<long, CachedRoute> stagedRoutes;
-    volatile bool newRoutesReady = false;
 
     // configuration options
     bool displayInfoText = true;
@@ -49,10 +35,6 @@ private:
     bool displayMap = true;
     float screenRotation = 0.0f;
 
-    unsigned long fetchInterval = 0;
-    String openskyId;
-    String openskySecret;
-
     // stats (since last reboot)
     Stats stats;
 
@@ -60,8 +42,7 @@ private:
     FeatureCollection map_fc;
 
     ConfigurationWebServer& configServer;
-    OpenSkyAuthTokenHandler& authHandler;
-    HttpRequestManager& http;
+    NetworkTask& network;
     LGFX& tft;
 
     void DrawRadarCircles(LGFX_Sprite& backbuffer) const;
@@ -73,11 +54,10 @@ private:
     void DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const;
     uint32_t GetProximityColor(const TrackedAircraft& tracked) const;
     float LonScale() const;
-    static void NetworkTaskFunc(void* param);
 
 public:
-    AircraftManager(ConfigurationWebServer& config, OpenSkyAuthTokenHandler& auth, HttpRequestManager& httpManager, LGFX& tftGfx)
-        : configServer(config), authHandler(auth), http(httpManager), tft(tftGfx)
+    AircraftManager(ConfigurationWebServer& config, NetworkTask& networkTask, LGFX& tftGfx)
+                  : configServer(config), network(networkTask), tft(tftGfx)
     {
     }
     ~AircraftManager() = default;
