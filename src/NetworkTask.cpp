@@ -7,7 +7,6 @@ void NetworkTask::Main(void* param)
 
     // local working copies
     std::map<long, TrackedAircraft> localAircraft;
-    std::map<long, CachedRoute> localRoutes;
 
     while (true) {
         unsigned long freeheap = ESP.getFreeHeap(); // for debugging memory issues
@@ -40,12 +39,12 @@ void NetworkTask::Main(void* param)
         }
 
         Timestamp now = millis();
+
         // for debug:
         int existing = 0;
         int onground = 0;
         int newones = 0;
         int disappeared = 0;
-        int stale = 0;
 
         {
             JsonDocument doc;
@@ -85,41 +84,28 @@ void NetworkTask::Main(void* param)
             }
         }
 
-        // clean stale routes for planes no longer tracked
-        for (auto it = localRoutes.begin(); it != localRoutes.end(); ) {
-            if (localAircraft.find(it->first) == localAircraft.end()) {
-                it = localRoutes.erase(it);
-                ++stale;
-            } else {
-                ++it;
-            }
-        }
-
-        Serial.printf("[NET] OK planes=%d, new=%d, onground=%d disappeared=%d stale=%d heap=%lu->%lu\n",
-                           existing+newones, newones, onground, disappeared, stale, freeheap, ESP.getFreeHeap());
+        Serial.printf("[NET] OK planes=%d, new=%d, onground=%d disappeared=%d heap=%lu->%lu\n",
+                           existing+newones, newones, onground, disappeared, freeheap, ESP.getFreeHeap());
 
         // stage results for main loop to pick up 
         // before fetching routes, so that the main loop can display aircraft immediately
-        xSemaphoreTake(self->aircraftMutex, portMAX_DELAY);
-        self->stagedAircraft = localAircraft; // make a copy for main loop to read
-        self->newAircraftReady = true;
-        xSemaphoreGive(self->aircraftMutex);
+        self->StageResult(localAircraft, true); // make a copy for main loop to read
 
         int fetched = 0;
 
         // fetch one route per plane that needs it
-        constexpr unsigned long RETRY_INTERVAL = 300000;
+        constexpr unsigned long RETRY_INTERVAL = 5*60*1000; // try every 5 minutes
         for (auto& [icao, tracked] : localAircraft) {
-            auto it = localRoutes.find(icao);
-            if (it != localRoutes.end()) {
-                if (it->second.route.length() > 0) continue; // already have a route
-                if (now - it->second.fetchedAt < RETRY_INTERVAL) continue;
-            }
-            if (tracked.state.onGround) { // should not happen
+            if (tracked.state.onGround) continue; // should not happen
+            if (tracked.fetched != 0) { // fetched earlier?
+                if (tracked.route.length() > 0) continue; // already have a route
+                if (now - tracked.fetched < RETRY_INTERVAL) continue;
                 continue;
             }
+            // fetch
             if (tracked.state.callsign.isempty()) {
-                localRoutes[icao] = { "", now };
+                tracked.route = "";
+                tracked.fetched = now;
                 continue;
             }
             String callsign = tracked.state.callsign.string();
@@ -131,11 +117,12 @@ void NetworkTask::Main(void* param)
 
             if (routeResult.success && routeResult.statusCode == 200) {
                 String iata = routeResult.response;
-                //iata.replace("-", rightarrow);
-                localRoutes[icao] = { iata, now };
+                tracked.route = iata;
+                tracked.fetched = now;
                 ++fetched;
             } else {
-                localRoutes[icao] = { "", now };
+                tracked.route = "";
+                tracked.fetched = now;
             }   
 #else
             String url = "https://vrs-standing-data.adsb.lol/routes/" + prefix + "/" + callsign + ".json";
@@ -170,32 +157,31 @@ void NetworkTask::Main(void* param)
                         String from = iata.substring(0, sep);
                         String to = iata.substring(sep + 1);
 
-                        if (dotOrigin > dotDest)
-                            localRoutes[icao] = { to + rightarrow + from, now };
-                        else
-                            localRoutes[icao] = { from + rightarrow + to, now };
+                        tracked.route = (dotOrigin > dotDest) ?
+                            { to + rightarrow + from, now } :
+                            { from + rightarrow + to, now };
+                        tracked.fetched = now;
                     } else {
                         iata.replace("-", rightarrow);
-                        localRoutes[icao] = { iata, now };
+                        tracked.route = iata;
+                        tracked.fetched = now;
+
                     }
                     ++fetched;
                 } else {
-                    localRoutes[icao] = { "", now };
+                    tracked.route = "";
+                    tracked.fetched = now;
                 }
             } else {
-                localRoutes[icao] = { "", now };
+                tracked.route = "";
+   
             }
 #endif
         }
 
         if (fetched > 0) {
             Serial.printf("[NET] Fetched routes=%d\n", fetched);
-
-            // stage results for main loop to pick up
-            xSemaphoreTake(self->routesMutex, portMAX_DELAY);
-            self->stagedRoutes = localRoutes; // make a copy for main loop to read
-            self->newRoutesReady = true;
-            xSemaphoreGive(self->routesMutex);
+            self->StageResult(localAircraft, false); // allow immediate update 
         }
 
         // delay until next fetch

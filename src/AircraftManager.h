@@ -22,8 +22,6 @@ private:
     // display-side copy of list held by network task (read by main loop)
     std::map<long, TrackedAircraft> trackedAircraft;
 
-    std::map<long, CachedRoute> routeCache;
-
     // configuration options
     bool displayInfoText = true;
     bool displayTriangles = true;

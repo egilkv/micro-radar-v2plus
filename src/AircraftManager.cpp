@@ -61,47 +61,57 @@ void AircraftManager::Update()
 {
     // merge new data from background task if available
     if (network.AircraftReady()) {
-        std::map<long, TrackedAircraft> stagedAircraft = network.AircraftGet();
+        bool newPos = false;
+        std::map<long, TrackedAircraft> stagedAircraft = network.AircraftGet(&newPos);
         Timestamp now = millis();
         int newones = 0;
         int deleted = 0;
 
-        for (auto& [icao, staged] : stagedAircraft) {
-            auto it = trackedAircraft.find(icao);
-            if (it == trackedAircraft.end()) {
-               trackedAircraft.emplace(icao, TrackedAircraft{ staged.state, now });
-                stats.CountNew();
-                newones++;
-            } else {
-                // existing aircraft, update state and history
-                ScreenXY hist = ProjectCoordinateToScreen({ staged.state.longitude, staged.state.latitude });
-                it->second.Update(staged.state, now, hist);
+        if (newPos) {
+            for (auto& [icao, staged] : stagedAircraft) {
+                auto it = trackedAircraft.find(icao);
+                if (it == trackedAircraft.end()) {
+                    trackedAircraft.emplace(icao, TrackedAircraft{ staged.state, now });
+                    stats.CountNew();
+                    newones++;
+                } else {
+                    // existing aircraft, update state and history
+                    ScreenXY hist = ProjectCoordinateToScreen({ staged.state.longitude, staged.state.latitude });
+                    it->second.Update(staged.state, now, hist);
+                }
             }
-        }
 
-        // remove planes no longer in staged data
-        for (auto it = trackedAircraft.begin(); it != trackedAircraft.end(); ) {
-            if (stagedAircraft.find(it->first) == stagedAircraft.end()) {
-                it = trackedAircraft.erase(it);
-                ++deleted;
-            } else {
-                ++it;
+            // remove planes no longer in staged data
+            for (auto it = trackedAircraft.begin(); it != trackedAircraft.end(); ) {
+                if (stagedAircraft.find(it->first) == stagedAircraft.end()) {
+                    it = trackedAircraft.erase(it);
+                    ++deleted;
+                } else {
+                    ++it;
+                } 
             }
-        }
 
-        stats.Update(trackedAircraft, now);
+            stats.Update(trackedAircraft, now);
+                                                     
+            // tick all aircraft for position interpolation
+            for (auto& [icao, tracked] : trackedAircraft) {
+               tracked.Tick();
+            }
 
-        Serial.printf("[UPDATE] planes=%d new=%d deleted=%d heap=%lu\n",
-                 trackedAircraft.size(), newones, deleted, ESP.getFreeHeap());   
-    }
+            Serial.printf("[UPDATE] planes=%d new=%d deleted=%d heap=%lu\n",
+                         trackedAircraft.size(), newones, deleted, ESP.getFreeHeap()); 
 
-    if (network.RoutesReady()) {
-        routeCache = network.RoutesGet();
-    }
-
-    // tick all aircraft for position interpolation
-    for (auto& [icao, tracked] : trackedAircraft) {
-        tracked.Tick();
+        } else {
+            // update routes only
+            for (auto& [icao, staged] : stagedAircraft) {
+                auto it = trackedAircraft.find(icao);
+                if (it != trackedAircraft.end() && staged.fetched > it->second.fetched) {
+                    // existing aircraft, update route 
+                    it->second.route = staged.route;
+                    it->second.fetched = staged.fetched;
+                }
+            }
+        }     
     }
 }
 
@@ -290,9 +300,8 @@ void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, co
 
     backbuffer.setTextColor(lgfx::color888(0, 128, 0));
     int line = 1;
-    auto it = routeCache.find(tracked.state.icao24.get());
-    if (it != routeCache.end() && it->second.route.length() > 0) {
-        backbuffer.drawString(it->second.route, x + 5, y + 5 + lineHeight * line);
+    if (tracked.fetched != 0 && tracked.route.length() > 0) {
+        backbuffer.drawString(tracked.route, x + 5, y + 5 + lineHeight * line);
         line++;
     }
 

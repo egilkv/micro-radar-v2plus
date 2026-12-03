@@ -20,15 +20,22 @@ class NetworkTask {
     SemaphoreHandle_t aircraftMutex = nullptr;
     std::map<long, TrackedAircraft> stagedAircraft;
     volatile bool newAircraftReady = false;
-
-    SemaphoreHandle_t routesMutex = nullptr;
-    std::map<long, CachedRoute> stagedRoutes;
-    volatile bool newRoutesReady = false;
+    volatile bool newUpdatePos = false;
 
     HttpRequestManager& http;
     OpenSkyAuthTokenHandler& authHandler;
 
     static void Main(void* param);
+
+    void StageResult(std::map<long, TrackedAircraft> aircraft, bool isUpdate) {
+        // stage results for main loop to pick up 
+        // before fetching routes, so that the main loop can display aircraft immediately
+        xSemaphoreTake(aircraftMutex, portMAX_DELAY);
+        stagedAircraft = std::move(aircraft);
+        newAircraftReady = true;
+        if (isUpdate) newUpdatePos = true;
+        xSemaphoreGive(aircraftMutex);
+    }   
 
   public:
 	NetworkTask(HttpRequestManager& httpManager, OpenSkyAuthTokenHandler& auth) 
@@ -42,22 +49,13 @@ class NetworkTask {
         return newAircraftReady && xSemaphoreTake(aircraftMutex, 0) == pdTRUE;
     }
 
-    bool RoutesReady() {
-         return newRoutesReady && xSemaphoreTake(routesMutex, 0) == pdTRUE;
-    }
-
-    std::map<long, TrackedAircraft> AircraftGet() {
+    std::map<long, TrackedAircraft> AircraftGet(bool *newPosData) {
         std::map<long, TrackedAircraft> ac = std::move(stagedAircraft);  
+        *newPosData = newUpdatePos;
+        newUpdatePos = false;
         newAircraftReady = false;
         xSemaphoreGive(aircraftMutex);
         return ac;
-    }
-
-    std::map<long, CachedRoute> RoutesGet() {
-        std::map<long, CachedRoute> rc = std::move(stagedRoutes);  
-        newRoutesReady = false;
-        xSemaphoreGive(routesMutex);
-        return rc;
     }
 
     // do this before start and when needed
@@ -85,7 +83,6 @@ class NetworkTask {
     void Start() {
         // start background network task with 10KB stack (to handle JSON parsing)
         aircraftMutex = xSemaphoreCreateMutex();
-        routesMutex = xSemaphoreCreateMutex();
         xTaskCreate(Main, "network", 10240, this, 1, nullptr);
     }
 };

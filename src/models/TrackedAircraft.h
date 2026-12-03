@@ -16,6 +16,9 @@ struct TrackedAircraft {
     Aircraft state;
     Timestamp lastSeen;
 
+    String route; // e.g. "LHR-OSL"
+    Timestamp fetched;
+
     #if HAVE_HISTORY
     typedef struct {
         h_coord hx; // screen coordinates of historical position
@@ -33,7 +36,7 @@ struct TrackedAircraft {
 
     // first appearance, no blend needed
     TrackedAircraft(const Aircraft& ac, Timestamp now)
-        : state(ac), lastSeen(now),
+        : state(ac), lastSeen(now), fetched(0),
         blendFrom({ ac.longitude, ac.latitude }),
         blendAlpha(1.0f) {
     }
@@ -106,9 +109,4 @@ struct TrackedAircraft {
 
         return { state.longitude + deltaLon, state.latitude + deltaLat };
     }
-};
-
-struct CachedRoute {
-    String route; // e.g. "LHR-OSL"
-    Timestamp fetchedAt;
 };
