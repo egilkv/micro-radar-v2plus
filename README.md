@@ -15,8 +15,11 @@
 > - **Background map** - showing coastlines and airports, for instance. (Configurable) Geojson map needs to be made manually for any area.
 > - **Speed vectors** like real displays usually have.
 > - **Path indication** in blue shows previous locations.
-> - Quick start on power up, displays aircraft after just a few seconds.
-> - Reduced dynamic memory usage by refactoring. Fixed issues with longitude correction. Made sweep vector thinner.
+  - **Sweep reveal**, i.e. new targets appear only when sweep (if enabled) reaches it. Creates a more realistic sweep effect.
+> - **Quick start** on power up, displays aircraft after just a few seconds.
+> - **Reduced dynamic memory usage** by refactoring. 
+  - Fixed issues with longitude correction. 
+  - Made sweep vector thinner and more "realistic".
 
 > Fork of [AnthonySturdy/micro-radar](https://github.com/AnthonySturdy/micro-radar) with additional features:
 > - **Proximity coloring** — aircraft turn red (<2km) or yellow (<5km) when near each other

@@ -31,7 +31,7 @@ void AircraftManager::Initialise()
     const String rangeLabels = configServer.GetStoredString("rangelabels");
     const String showMap = configServer.GetStoredString("showmap");
     if (unitsStr == "metric") units = METRIC;
-    else if (unitsStr == "aviation") units = AVIATION;
+    else if (unitsStr == "aviation") units = AVIATION; // BUG: Imperial is default?
     const String pingEffect = configServer.GetStoredString("ping");
     if (!altSize.isEmpty()) useAltitudeScaling = altSize == "true";
     if (!pingEffect.isEmpty()) displayPingEffect = pingEffect == "true";
@@ -162,9 +162,15 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         float planeAngle = atan2(pdy, pdx);
         if (planeAngle < 0) planeAngle += 2.0f * PI;
 
-        float angleDiff = (sweepAngle + 0.2f) - planeAngle;
-        if (angleDiff < 0) angleDiff += 2.0f * PI;
-        if (angleDiff > 2.0f * PI) angleDiff -= 2.0f * PI;
+        float angleDiff = (sweepAngle + 0.2) - planeAngle; // in radians
+        if (angleDiff < 0) angleDiff += 2.*PI;
+        if (angleDiff > 2*PI) angleDiff -= 2*PI;
+
+        if (sweepAngle >= 0 && !tracked.appeared && !(angleDiff > 0.2 && angleDiff < 0.25)) {
+            // remain hidden until "discovered" by sweep
+            continue;
+        }
+        tracked.appeared = true;
 
         if (displayPingEffect && angleDiff < 1.2f) {
             float t = angleDiff / 1.2f;

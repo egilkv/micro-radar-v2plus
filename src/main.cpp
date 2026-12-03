@@ -29,7 +29,7 @@ AircraftManager aircraftManager(configServer, network, tft);
 void setup()
 {
   Serial.begin(115200);
-  delay(5*1000); // avoids immediate serial output being cut off - uncomment if needed
+  delay(1*1000); // avoids immediate serial output being cut off - uncomment if needed
 
   // initialise LGFX + screen
   tft.init();
@@ -54,12 +54,13 @@ void setup()
   String tz = "UTC" + String(utcOffset >= 0 ? "-" : "+") + String(abs(utcOffset) / 3600);
   configTzTime(tz.c_str(), "pool.ntp.org", "time.google.com");
 
-  // begin background server for configuration
+  // provide data for background server status reporting
   configServer.statsProvider = [](const String& var) -> String {
     if (var == "STAT_MAP_FEATURES") return String(aircraftManager.GetMap().GetMapFeatures());
     if (var == "STAT_MAP_ORIGINAL") return String(aircraftManager.GetMap().GetOriginalMapFeatures());
     return aircraftManager.GetStats().Get(var);
   };
+  // begin background server for configuration and status reporting
   configServer.Initialise();
 
   // initialise aircraft manager
@@ -71,7 +72,7 @@ void loop()
   // reboot if heap is critically low (prevents silent crashes from fragmentation)
   // BUG: tune this, and also report somehow
   if (ESP.getFreeHeap() < 30000) {
-    ESP.restart();
+      ESP.restart();
   }
 
   aircraftManager.Update();
@@ -79,11 +80,14 @@ void loop()
   // draw cycle
   backbuffer.fillScreen(lgfx::color888(0, 0, 0));
 
-  float sweepAngle = fmod(millis() / 3000.0f, 2.0f * PI);
+  float sweepAngle = fmod(millis() / 3000.0f, 2.0f * PI); // BUG: reconsider sweep time
+  if (sweepAngle < 0) sweepAngle += 2*PI; // keep positive
+
   // sweep lines on top of aircraft
   String renderScanlines = configServer.GetStoredString("scanline");
+  bool doSweep = renderScanlines.isEmpty() || renderScanlines == "true";
 
-  if (renderScanlines.isEmpty() || renderScanlines == "true") {
+  if (doSweep) {
     DrawScanLines(backbuffer,
       SCREEN_CENTRE, SCREEN_CENTRE,
       SCREEN_CENTRE + (std::cos(sweepAngle) * SCREEN_OUTER),
@@ -93,10 +97,10 @@ void loop()
     );
   }
 
-  aircraftManager.Draw(backbuffer, sweepAngle);
+  aircraftManager.Draw(backbuffer, doSweep ? sweepAngle : -1);
 
   // leading sweep line on top of aircraft
-  if (renderScanlines.isEmpty() || renderScanlines == "true") {
+  if (doSweep) {
     DrawLeadingScanLine(backbuffer,
       SCREEN_CENTRE, SCREEN_CENTRE,
       SCREEN_CENTRE + (std::cos(sweepAngle) * SCREEN_OUTER),
@@ -106,4 +110,3 @@ void loop()
 
   backbuffer.pushSprite(0, 0);
 }
-

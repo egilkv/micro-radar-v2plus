@@ -19,6 +19,8 @@ struct TrackedAircraft {
     String route; // e.g. "LHR-OSL"
     Timestamp fetched;
 
+    bool appeared = false; // false if not yet "discovered" by sweep
+
     #if HAVE_HISTORY
     typedef struct {
         h_coord hx; // screen coordinates of historical position
