@@ -11,15 +11,15 @@
   <a href="#prerequisites">PREREQUISITES</a> - <a href="#assembly">ASSEMBLY</a> - <a href="#usage">USAGE</a> - <a href="#faq">FAQ</a>
 </p>
 
-> Fork of egilk introduces:
+> Fork of egilk of [NicholasBM/micro-radar-v2](https://github.com/NicholasBM/micro-radar-v2) introduces:
 > - **Background map** - showing coastlines and airports, for instance. (Configurable) Geojson map needs to be made manually for any area.
 > - **Speed vectors** like real displays usually have.
 > - **Path indication** in blue shows previous locations.
-  - **Sweep reveal**, i.e. new targets appear only when sweep (if enabled) reaches it. Creates a more realistic sweep effect.
+> - **Sweep reveal**, i.e. new targets appear only when sweep (if enabled) reaches it. Creates a more realistic sweep effect.
 > - **Quick start** on power up, displays aircraft after just a few seconds.
 > - **Reduced dynamic memory usage** by refactoring. 
-  - Fixed issues with longitude correction. 
-  - Made sweep vector thinner and more "realistic".
+> - Fixed issues with longitude correction.
+> - Made sweep vector thinner and more "realistic".
 
 > Nicholas Baron-Morgan did a fork of [AnthonySturdy/micro-radar](https://github.com/AnthonySturdy/micro-radar) with additional features:
 > - **Proximity coloring** — aircraft turn red (<2km) or yellow (<5km) when near each other
