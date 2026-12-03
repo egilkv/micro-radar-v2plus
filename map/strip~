@@ -1,3 +1,0 @@
-s/"location":"[^"]*",//g
-s/"name":"[^"]*",//g
-s/"wikipedia":"[^"]*",//g
