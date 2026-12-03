@@ -21,7 +21,7 @@
   - Fixed issues with longitude correction. 
   - Made sweep vector thinner and more "realistic".
 
-> Fork of [AnthonySturdy/micro-radar](https://github.com/AnthonySturdy/micro-radar) with additional features:
+> Nicholas Baron-Morgan did a fork of [AnthonySturdy/micro-radar](https://github.com/AnthonySturdy/micro-radar) with additional features:
 > - **Proximity coloring** — aircraft turn red (<2km) or yellow (<5km) when near each other
 > - **Military detection** — shown in blue via ICAO hex ranges (UK 43C block) and callsign prefixes (RAF, NATO, USAF, etc.)
 > - **Helicopter detection** — rotorcraft shown as circles, identified by ADS-B category or callsign (SYS, HELIMED, SAR, Coastguard)
