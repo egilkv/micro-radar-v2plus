@@ -53,12 +53,6 @@ class FeatureCollection {
     int lonlat_index = 0;
     bool prev_visible = false;
     GeometryType new_feature = GEOM_UNKNOWN;
-    
-    bool ends_with(const std::string& str, const char *suffix) {
-        int slen = strlen(suffix);
-        if (slen > str.size()) return false;
-        return memcmp(str.c_str() + str.size() - slen, suffix, slen) == 0;
-    }
 
     void UpdateFeature(Geometry& out) {
         if (new_feature == out.type) {

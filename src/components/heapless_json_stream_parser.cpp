@@ -32,24 +32,26 @@ void json_stream_parser::replace_prefix_path(std::string old_p, std::string new_
 }
 
 void json_stream_parser::_notify_data() {
-    path = _path.to_str(_key);
+    path = _path;
+    key = _key;
     value.val = _val.val;
     value.type = _val.type;
 
     if (_use_cb)
     {
-        _cb_data(path, value);
+        _cb_data(path, key, value);
     }
 }
 
 void json_stream_parser::_notify_end_data() {
-    path = _path.to_str(_key);
+    path = _path;
+    key = _key;
     value.val = "";
     value.type = JSON_VAL_TYPE_NULL;
 
     if (_use_cb)
     {
-        _cb_data(path, value); // signal end of array
+        _cb_data(path, key, value); // signal end of array
     }
 }
 

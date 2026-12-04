@@ -170,12 +170,12 @@ bool FeatureCollection::Parse(const char *json_str,
     Clear(); // overwrite any earlier map
 
 #if HEAPLESS_JSON
-    json_stream_parser jparser([&](std::string path, json_val_t value) {
-        //Serial.printf("[MAP] path %s: %s\n", path.c_str(), value.isEnd() ? "*END*" : value.val.c_str());
-        if (ends_with(path, "/properties/abbrev")) {
+    json_stream_parser jparser([&](json_path_t jpath, json_key_t key, json_val_t value) {
+        // Serial.printf("[MAP] path %s %s: %s\n", jpath.to_str().c_str(), key.to_str().c_str(), value.isEnd() ? "*END*" : value.val.c_str());
+        if (jpath.match("properties") && key.match("abbrev")) {
             // store name for point
             save_name = value.val;
-        } else if (ends_with(path, "/geometry/type")) {
+        } else if (jpath.match("geometry") && key.match("type")) {
             if (value.val == "Point") {
                 new_feature = GEOM_POINT;
             } else if (value.val == "LineString") {
@@ -187,7 +187,7 @@ bool FeatureCollection::Parse(const char *json_str,
                 Serial.printf("[MAP] Ignore type %s\n", value.val.c_str());
             }
             lonlat_index = 0;
-        } else if (ends_with(path, "/geometry/coordinates/[*]")) {
+        } else if (jpath.match("geometry", "coordinates") && key.match("[*]")) {
             // point coordinates, longitude then latitude
             if (value.isEnd()) { // end of array?
                 if (lonlat_index >= 2) {
@@ -209,7 +209,7 @@ bool FeatureCollection::Parse(const char *json_str,
                 lonlat.second = std::stof(value.val);
                 ++lonlat_index;
             }
-        } else if (ends_with(path, "/geometry/coordinates/[*]/[*]")) {
+        } else if (jpath.match("geometry", "coordinates", "[*]") && key.match("[*]")) {
             // linestring coordinates, pairs of longitude then latitude
             if (value.isEnd()) {
                 if (lonlat_index >= 2) {
@@ -237,8 +237,8 @@ bool FeatureCollection::Parse(const char *json_str,
                 lonlat.second = std::stof(value.val);
                 ++lonlat_index;
             }
-        } else if (ends_with(path, "/geometry/coordinates/[*]/[*]/[*]/[*]")) {
-            Serial.printf("[MAP] Ignore Multi...\n");
+//        } else if (ends_with(jpath, "/geometry/coordinates/[*]/[*]/[*]") && key.match("[*]")) {
+//          Serial.printf("[MAP] Ignore Multi...\n");
             // BUG: MultiLineString and MultPolygon not supported
         } else {
             // ignore

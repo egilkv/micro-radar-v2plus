@@ -32,6 +32,14 @@ struct json_key_t
     int8_t type = JSON_KEY_TYPE_OBJ; 
     std::string key = "";
 
+    bool match (const char *s) 
+    {
+        if (type == JSON_KEY_TYPE_OBJ)
+            return strcmp(key.c_str(), s) == 0;
+        else 
+            return strcmp("[*]", s) == 0;
+    }
+
     bool is_empty() 
     {
         return key.length() == 0;
@@ -93,7 +101,7 @@ struct json_val_t
 };
 
 
-/*struct path_t
+/*struct json_path_t
 {
     json_key_t keys[20];
     int n_keys = 0;
@@ -150,7 +158,7 @@ struct json_val_t
 };*/
 
 
-struct path_t
+struct json_path_t
 {
     int n_keys = 0;
     int16_t key_ends[20];
@@ -223,10 +231,9 @@ struct path_t
         return key_at(n_keys - 1);
     }
 
-    json_key_t key_at(int16_t i) 
+    std::string keystr_at(int16_t i) 
     {
         std::string kstr;
-        json_key_t key;// BUG: end of array
 
         if (i == 0)
         {
@@ -237,12 +244,20 @@ struct path_t
             kstr = keys.substr(key_ends[i - 1] + 1, key_ends[i] - key_ends[i - 1]);
         }
 
+        return kstr;
+    }
+
+    json_key_t key_at(int16_t i) 
+    {
+        std::string kstr = keystr_at(i);
+        json_key_t key;// BUG: end of array
+
         key.set_from_str(kstr);
 
         return key;
     }
 
-    std::string to_str(json_key_t suffix_key)
+    std::string to_str()
     {
         std::string str = "";
 
@@ -273,6 +288,13 @@ struct path_t
             }
         }
 
+        return str;
+    }
+
+    std::string to_str(json_key_t suffix_key)
+    {
+        std::string str = to_str();
+
         if (!suffix_key.is_empty())
         {
             str += "/";
@@ -281,9 +303,29 @@ struct path_t
 
         return str;
     }
+
+    bool matchfromend (const char *s, int nth) // match nth from end
+    {
+        return n_keys > nth && strcmp(keystr_at(n_keys - nth - 1).c_str(), s) == 0; 
+    }
+
+    bool match (const char *s) // match last item 
+    {
+        return matchfromend(s, 0); 
+    }
+
+    bool match (const char *s, const char *s2) // match second last and last item 
+    {
+        return match(s2) && matchfromend(s, 1); 
+    }
+
+    bool match (const char *s, const char *s2, const char *s3) // match third last, second last and last item 
+    {
+        return match(s2, s3) && matchfromend(s, 2);
+    }
 };
 
-typedef std::function<void(std::string, json_val_t)> on_json_stream_data_cb_t;
+typedef std::function<void(json_path_t, json_key_t, json_val_t)> on_json_stream_data_cb_t;
 
 class json_stream_parser
 {
@@ -301,7 +343,7 @@ private:
     // current depth
     int8_t _depth = -1; 
 
-    path_t _path;
+    json_path_t _path;
 
     bool _use_cb = false;
 
@@ -325,7 +367,8 @@ public:
     json_stream_parser();
 
     // these are when not using callback function
-    std::string path;
+    json_path_t path;
+    json_key_t key;
     json_val_t value;
 
     bool parse(char c);
