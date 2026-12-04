@@ -1,4 +1,5 @@
 // from https://github.com/tharushaudana/esp-idf-heapless-json-stream-parser
+#pragma once
 
 #include <stdio.h>
 #include <string>

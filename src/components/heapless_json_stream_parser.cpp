@@ -1,5 +1,12 @@
 #include "heapless_json_stream_parser.h"
 
+/*
+ * Changes:
+ *    Introduce NO_ARRAY_INDEX
+ *    Callback with value.isEnd() true at end of any array
+ */
+#define NO_ARRAY_INDEX 1
+
 /*###########################################################################*/
 
 json_stream_parser::json_stream_parser(on_json_stream_data_cb_t cb)
@@ -32,6 +39,17 @@ void json_stream_parser::_notify_data() {
     if (_use_cb)
     {
         _cb_data(path, value);
+    }
+}
+
+void json_stream_parser::_notify_end_data() {
+    path = _path.to_str(_key);
+    value.val = "";
+    value.type = JSON_VAL_TYPE_NULL;
+
+    if (_use_cb)
+    {
+        _cb_data(path, value); // signal end of array
     }
 }
 
@@ -77,14 +95,20 @@ void json_stream_parser::_step_down_path() {
 }
 
 void json_stream_parser::_set_arr_key() {
+#if NO_ARRAY_INDEX
+    _key.key = "*";
+#else
     _key.key = "0";
+#endif
     _key.type = JSON_KEY_TYPE_ARR;
 }
 
 void json_stream_parser::_increase_arr_key() {
     if (_key.type != JSON_KEY_TYPE_ARR) return;
+#if !NO_ARRAY_INDEX
     uint8_t new_i = std::stoi(_key.key) + 1;
     _key.key = std::to_string(new_i);
+#endif
 }
 
 void json_stream_parser::_clear_current_key() {
@@ -261,7 +285,12 @@ bool json_stream_parser::parse(char c)
             _notify_data();
 
             //########### (these are for handle for numeric values)
-            if (c == '}' || c == ']')
+            if (c == ']')
+            {
+                _notify_end_data();      
+                _step_down_path(); 
+            } 
+            if (c == '}')
             {
                 _step_down_path();       
             } 

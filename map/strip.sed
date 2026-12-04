@@ -14,5 +14,6 @@ s/"type":"mid",//g
 s/"type":"mid and military",//g
 s/"type":"small",//g
 s/,"featureclass":"[^"]*"//g
+s/,"name":"[^"]*"//g
 s/\([0-9][0-9][0-9][0-9][0-9][0-9]\)[0-9]*/\1/g
 

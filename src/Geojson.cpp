@@ -1,12 +1,13 @@
 
-// find vector maps on for instance https://www.naturalearthdata.com/
-// then use https://mapshaper.org/ to simplify and limit the size of the map, 
-// and export as geojson
-// features can also be added in mapshaper, such as points for airfields
-
 #include "Geojson.h"
-#include <ArduinoJson.h>
 #include "Screen.h"
+
+#if HEAPLESS_JSON
+#include "event_source_stream_parser.h"
+#include "heapless_json_stream_parser.h"
+#else
+#include <ArduinoJson.h>
+#endif
 
 /* memory cleanup helpers */
 static void free_linestring(LineString *r) {
@@ -63,6 +64,8 @@ static bool is_visible(Position *pos) {
            pos->dy >= -SCREEN_RADIUS && pos->dy < SCREEN_RADIUS;
 }
 
+#if HEAPLESS_JSON
+#else
 static bool parse_geometry(JsonObject geom_obj, LonLat origin, 
                            float scaleX, float scaleY, float rotation, Geometry *out) {
     memset(out, 0, sizeof(Geometry));
@@ -81,11 +84,12 @@ static bool parse_geometry(JsonObject geom_obj, LonLat origin,
                          origin, scaleX, scaleY, rotation);
         return is_visible(&out->data.point);
 
-    } else if (strcmp(geomType, "LineString") == 0) {
+    } else if (strcmp(geomType, "LineString") == 0 || strcmp(geomType, "Polygon") == 0) {
         JsonArray coords = geom_obj["coordinates"].as<JsonArray>();
         if (!coords) return false;
+        bool is_polygon = geomType[0] == 'P';
 
-        size_t n = coords.size();
+        size_t n = coords.size() + is_polygon ? 1:0;
         out->type = GEOM_LINESTRING;
         out->data.line_string.points = (Position*)calloc(n, sizeof(Position));
         if (!out->data.line_string.points && n > 0) {
@@ -119,6 +123,10 @@ static bool parse_geometry(JsonObject geom_obj, LonLat origin,
             }    
             prev_visible = visible;    
         }
+        if (polygon && i > 0 && prev_visible) {
+            // BUG: close only if first point was visible
+            out->data.line_string.points[i++] = out->data.line_string.points[0];
+        }
         Serial.printf("[MAP] -> LineString %d coords, %d visible\n", (int)n, (int)i);
         out->data.line_string.count = i;
         out->data.line_string.points = (Position*)realloc(out->data.line_string.points, i * sizeof(Position));
@@ -128,13 +136,122 @@ static bool parse_geometry(JsonObject geom_obj, LonLat origin,
         return false;
     }
 }
+#endif
+
+/*
+Path: /type value: FeatureCollection
+Path: /features/[0]/type value: Feature
+Path: /features/[0]/properties/abbrev value: OSL
+Path: /features/[0]/geometry/type value: Point
+Path: /features/[0]/geometry/coordinates/[0] value: 11.0839
+Path: /features/[0]/geometry/coordinates/[1] value: 60.2028
+...
+Path: /features/[11]/type value: Feature
+Path: /features/[11]/geometry/type value: LineString
+Path: /features/[11]/geometry/coordinates/[0]/[0] value: 11.2200
+Path: /features/[11]/geometry/coordinates/[0]/[1] value: 59.0901
+Path: /features/[11]/geometry/coordinates/[1]/[0] value: 11.3209
+Path: /features/[11]/geometry/coordinates/[1]/[1] value: 59.0995
+...
+Path: /features/[*]/geometry/coordinates/[*]/[*] value: 9.4503
+Path: /features/[*]/geometry/coordinates/[*]/[*] value: 58.8331
+Path: /features/[*]/properties/featurecla value: Coastline
+Path: /features/[*]/properties/scalerank value: 0
+Path: /features/[*]/properties/min_zoom value: 0
+...
+Multipolygon
+path /features/[*]/geometry/coordinates/[*]/[*]/[*]/[*]: 14.408457
+path /features/[*]/geometry/coordinates/[*]/[*]/[*]/[*]: 67.425767
+*/
 
 bool FeatureCollection::Parse(const char *json_str, 
         LonLat origin, float scaleX, float scaleY, float rotation) {
     
     Clear(); // overwrite any earlier map
 
-    // Serial.print("[MAP] Start\n");
+#if HEAPLESS_JSON
+    json_stream_parser jparser([&](std::string path, json_val_t value) {
+        //Serial.printf("[MAP] path %s: %s\n", path.c_str(), value.isEnd() ? "*END*" : value.val.c_str());
+        if (ends_with(path, "/properties/abbrev")) {
+            // store name for point
+            save_name = value.val;
+        } else if (ends_with(path, "/geometry/type")) {
+            if (value.val == "Point") {
+                new_feature = GEOM_POINT;
+            } else if (value.val == "LineString") {
+                new_feature = GEOM_LINESTRING;
+            } else if (value.val == "Polygon") {
+                new_feature = GEOM_POLYGON; // BUG: close the polygon
+            } else {
+                // ignore
+                Serial.printf("[MAP] Ignore type %s\n", value.val.c_str());
+            }
+            lonlat_index = 0;
+        } else if (ends_with(path, "/geometry/coordinates/[*]")) {
+            // point coordinates, longitude then latitude
+            if (value.isEnd()) { // end of array?
+                if (lonlat_index >= 2) {
+                    Geometry out;
+                    // Serial.printf("[MAP] -> Point Lon: %.6f Lat: %.6f\n", lonlat.first, lonlat.second);
+                    out.type = GEOM_POINT;
+                    project_position(&out.data.point, lonlat, 
+                                    origin, scaleX, scaleY, rotation);
+                    if (is_visible(&out.data.point)) {
+                        UpdateFeature(out);
+                    }
+                }
+                lonlat_index = 0;
+
+            } else if (lonlat_index == 0) {
+                lonlat.first = std::stof(value.val);
+                ++lonlat_index;
+            } else if (lonlat_index == 1) {
+                lonlat.second = std::stof(value.val);
+                ++lonlat_index;
+            }
+        } else if (ends_with(path, "/geometry/coordinates/[*]/[*]")) {
+            // linestring coordinates, pairs of longitude then latitude
+            if (value.isEnd()) {
+                if (lonlat_index >= 2) {
+                    Position newpos;                
+                    project_position(&newpos, lonlat, 
+                                    origin, scaleX, scaleY, rotation);
+                    bool visible = is_visible(&newpos);
+                    if (prev_visible || visible) {
+                        if (!prev_visible && new_feature != GEOM_LINESTRING) {
+                            // signify that line restarts
+                            AddStringPoint({POS_SKIP, POS_SKIP });
+                        }
+                        AddStringPoint(newpos);
+                        // Serial.printf("[MAP] -> Waypoint Lon: %.6f, Lat: %.6f\n", lonlat.first, lonlat.second);
+                    } else {
+                        // Serial.printf("[MAP] -> Invisible Lon: %.6f, Lat: %.6f\n", lonlat.first, lonlat.second);
+                    }    
+                    prev_visible = visible;
+                } 
+                lonlat_index = 0;  
+            } else if (lonlat_index == 0) {
+                lonlat.first = std::stof(value.val);
+                ++lonlat_index;
+            } else if (lonlat_index == 1) {
+                lonlat.second = std::stof(value.val);
+                ++lonlat_index;
+            }
+        } else if (ends_with(path, "/geometry/coordinates/[*]/[*]/[*]/[*]")) {
+            Serial.printf("[MAP] Ignore Multi...\n");
+            // BUG: MultiLineString and MultPolygon not supported
+        } else {
+            // ignore
+            // Serial.printf("[MAP] Ignore path %s: %s\n", path.c_str(), value.isEnd() ? "*END*" : value.val.c_str());
+        }
+    });
+
+    // Stream characters into the parser sequentially
+    for (const char *s = json_str; *s; s++) {
+        jparser.parse(*s);
+    }
+#else
+    // Serial.print("[MAP] Start\n");    
     JsonDocument filter;
     filter["type"] = true;
     filter["features"][0]["type"] = true;
@@ -191,6 +308,7 @@ bool FeatureCollection::Parse(const char *json_str,
     featurep = (Feature*)realloc(featurep, i * sizeof(Feature));
     count = i;
     Serial.printf("[MAP] -> %d features, %d visible\n", (int)originalCount, (int)i);
+#endif
 
     return true;
 }
@@ -237,7 +355,7 @@ void FeatureCollection::Draw(LGFX_Sprite& tft,
                 }
             }
             break;
-        case GEOM_UNKNOWN:
+        default:
             break;
         }
     }

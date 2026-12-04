@@ -1,16 +1,17 @@
 
-Fixed: Radar sweep stripe is far too wide
+
 All green only if radar sweep is enabled
-Get rid of triangle aircraft altogether
-Circle instead of filled circle
+Get rid of triangle aircraft altogether?
+Circle instead of filled circle?
 Check out altitude sizing
+Sweep line is not drawn properly, there is a double line depending on angle
 
 Distance between aircraft is rather stupid since 
 distance in altitude should be treated differetly from horizontal distance. 
 For example, two aircraft at the same lat/lon but 1000m apart in altitude 
 should not be considered "close" for collision avoidance purposes.
 
-Add physical switch for:
+Add physical switch for e.g.:
 	Aircraft full info
 	Switch locations
 	Zoom in/out
@@ -19,28 +20,6 @@ Add physical switch for:
 Show IP address allocated for a few seconds and also connect error messages
 	STA IP Address: 192.168.1.20
 
-Does not work with large maps, runs out of memory in Json parsing
+Does not work with any large maps, runs out of memory in Json parsing
 
 Simplify N/E/S/W
-
-Clip geojson against what we display. Currently too primitive algorithm
-
-Error with HTTPS request:
-	[503615][E][ssl_client.cpp:37] _handle_error(): [start_ssl_client():264]: (-32512) SSL - Memory allocation failed
-	[503625][E][WiFiClientSecure.cpp:144] connect(): start_ssl_client: -32512
-	[GET] HTTP Error (-1): connection refused
-	[NET] Fetch failed: connection refused
-		int WiFiClientSecure::connect(IPAddress ip, uint16_t port, const char *host, co!
-		{
-			int ret = start_ssl_client(sslclient, ip, port, host, _timeout, CA_cert, _u!
-			_lastError = ret;
-			if (ret < 0) {
-				log_e("start_ssl_client: %d", ret);
-				stop();
-				return 0;
-			}
-			_connected = true;
-			return 1;
-		}
-
-

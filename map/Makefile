@@ -1,6 +1,8 @@
 
-map_geojson.hex: map.geojson
-	printf '\0' | cat map.geojson - | xxd -i > map_geojson.hex
+MAP = map.geojson
+
+map_geojson.hex: ${MAP} Makefile
+	{ sed -f strip.sed ${MAP}; printf '\0'; } | xxd -i > map_geojson.hex
 
 clean:
-	rm -f *.hex
+	rm -f *.hex *~

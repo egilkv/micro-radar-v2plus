@@ -1,0 +1,17 @@
+
+Geojson maps are available from https://geojson.xyz/
+Foor instance a list of airports
+
+Vector maps are also available from https://www.naturalearthdata.com/
+Use https://mapshaper.org/ to simplify and limit the size of the map,
+and export as geojson
+Features can also be added in mapshaper, such as points for airfields
+
+Note that the implementation currently only supports a subset of geojson.
+
+
+
+
+
+
+

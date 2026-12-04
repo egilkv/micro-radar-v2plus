@@ -1,4 +1,5 @@
 // from https://github.com/tharushaudana/esp-idf-heapless-json-stream-parser
+#pragma once
 
 #include <stdio.h>
 #include <string>
@@ -71,8 +72,12 @@ struct json_key_t
 
 struct json_val_t
 {
-    int8_t type = JSON_KEY_TYPE_NULL; 
+    int8_t type = JSON_VAL_TYPE_NULL; 
     std::string val;
+
+    bool isEnd() { // end of array
+        return type == JSON_VAL_TYPE_NULL;
+    }
 
     template <typename T>
     void get_value(T& destination) {
@@ -221,7 +226,7 @@ struct path_t
     json_key_t key_at(int16_t i) 
     {
         std::string kstr;
-        json_key_t key;
+        json_key_t key;// BUG: end of array
 
         if (i == 0)
         {
@@ -301,6 +306,7 @@ private:
     bool _use_cb = false;
 
     void _notify_data();
+    void _notify_end_data();
 
     void _set_current_ptype(int8_t t);
     void _step_up_path();
