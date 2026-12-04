@@ -260,10 +260,12 @@ Make sure your latitude and longitude are as precise as possible. You can get ex
 Route data comes from adsb.lol which is a free community database. Not all callsigns are in their system. The device will retry every 5 minutes in case the data appears. Common airlines (easyJet, Ryanair, Lufthansa etc.) usually have good coverage.
 <br/><br/>
 
+<!-->
 > The route seems to be showing the wrong direction (swapped origin/destination)
 
 The route database stores a fixed direction per callsign. We use the aircraft's heading to determine which way it's actually flying, but this can occasionally be wrong if the plane is turning or on a non-standard routing.
 <br/><br/>
+-->
 
 > What do the colours mean?
 
@@ -324,3 +326,5 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 > Inspired by [therealhacksaw](https://www.instagram.com/therealhacksaw/)'s desk radar
 
 > v2 features built with ♥︎ in Bollington
+
+> JSON heapless parsing from https://github.com/tharushaudana/esp-idf-heapless-json-stream-parser
