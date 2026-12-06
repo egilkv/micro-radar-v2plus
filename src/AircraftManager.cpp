@@ -136,14 +136,15 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle, bool butto
         int y0;
         for (int i = 0; i < tracked.history.size(); i++) {
             auto& entry = tracked.history[i];
-            int x1 = entry.hx * zoom;
-            int y1 = entry.hy * zoom;
+            int x1 = SCREEN_CENTRE + (entry.hx - SCREEN_CENTRE) * zoom;
+            int y1 = SCREEN_CENTRE + (entry.hy - SCREEN_CENTRE) * zoom;
             if (i > 0) {
                 backbuffer.drawLine(x0, y0, x1, y1, lgfx::color888(0, 0, 130)); // dark blue
             }
             x0 = x1;
             y0 = y1;
         }
+        // BUG: lacks line to current position
     }
 #endif
     for (auto& [icao, tracked] : trackedAircraft) {
