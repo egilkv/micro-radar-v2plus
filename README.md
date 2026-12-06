@@ -11,42 +11,11 @@
   <a href="#prerequisites">PREREQUISITES</a> - <a href="#assembly">ASSEMBLY</a> - <a href="#usage">USAGE</a> - <a href="#faq">FAQ</a>
 </p>
 
-> Fork of egilk of [NicholasBM/micro-radar-v2](https://github.com/NicholasBM/micro-radar-v2) introduces:
-> - **Background map** - showing coastlines and airports, for instance. (Configurable) Geojson map needs to be made manually for any area.
-> - **Speed vectors** like real displays usually have.
-> - **Path indication** in blue shows previous locations.
-> - **Sweep reveal**, i.e. new targets appear only when sweep (if enabled) reaches it. Creates a more realistic sweep effect.
-> - **Quick start** on power up, displays aircraft after just a few seconds.
-> - **Reduced dynamic memory usage** by refactoring. 
-> - Fixed issues with longitude correction.
-> - Made sweep vector thinner and more "realistic".
-
-> Nicholas Baron-Morgan did a fork of [AnthonySturdy/micro-radar](https://github.com/AnthonySturdy/micro-radar) with additional features:
-> - **Proximity coloring** — aircraft turn red (<2km) or yellow (<5km) when near each other
-> - **Military detection** — shown in blue via ICAO hex ranges (UK 43C block) and callsign prefixes (RAF, NATO, USAF, etc.)
-> - **Helicopter detection** — rotorcraft shown as circles, identified by ADS-B category or callsign (SYS, HELIMED, SAR, Coastguard)
-> - **Squawk alerts** — flashing red ring + label for emergency codes (7700/7600/7500)
-> - **Route display** — shows origin > destination airports (e.g. BCN-MAN) via adsb.lol <!-- , with heading-based direction correction -->
-> - **Aviation units** — knots, flight levels (FL350), and nautical miles for a realistic radar feel
-> - **Configurable units** — Imperial (mph/ft), Metric (km/h/m), or Aviation (kt/FL/nm) via web settings
-> - **Stats dashboard** — web page shows: planes tracked, peak simultaneous (with time), military sightings, emergencies, closest proximity pass
-> - **Altitude-based sizing** — low planes appear bigger, cruising planes smaller (configurable)
-> - **Radar sweep pulse** — expanding ring + flash when sweep hits a plane (configurable)
-> - **Compass rose** — N/S/E/W markers at screen edge, rotates with screen rotation
-> - **Range labels** — distance markers on radar rings in km, miles, or nautical miles
-> - **Screen rotation** — configurable for physical mounting alignment
-> - **Background networking** — all HTTP runs in a FreeRTOS task, zero display freezes
-> - **NTP time sync** — real clock time from longitude-derived timezone
-> - **Longitude correction** — proper map proportions at any latitude
-> - **Rate limit handling** — gracefully handles 429 responses without losing tracked aircraft
-> - **Long-running stability** — stale route cleanup, auto-reboot on low heap
-> - **Improved triangles** — screen-space heading correction, deeper chevron shape
-
 ## Prerequisites
 
 At the core of this project is the ESP32-C3 module with an integrated 240x240 IPS screen. No soldering required. The module does all the heavy lifting.
 
-I used dark grey PLA filament for the print, but any colour will work just fine. For the lens (optional but recommended), you'll need clear-drying epoxy to secure it (not super glue, which will fog up the lens. Ask me how I know.)
+> I used dark grey PLA filament for the print, but any colour will work just fine.
 
 ### Tools you'll need
 
@@ -57,13 +26,12 @@ Set up a clean, organised workspace before you start. You'll be handling small c
 
 ### Shopping List
 
-Everything you need is below. I've linked products I used and recommend for ease of build, though alternatives exist on Amazon and elsewhere. If you deviate from this hardware, you may need to modify the enclosure and/or code.
+Everything you need is below. I've linked products I used and recommend for ease of build, though alternatives exist elsewhere. If you deviate from this hardware, you may need to modify the enclosure and/or code.
 
 - [ ] [1.28" Round GC9A01 240x240 IPS Display Module with ESP32-C3 (no-touch)](https://www.aliexpress.com/item/1005008482665220.html)
 - [ ] [USB-C Ribbon Extension Cable (5cm, CMUP-CFPCB-BK)](https://www.aliexpress.com/item/1005005371248824.html)
 - [ ] [M2 Heat-set Threaded Inserts (+ soldering iron)](https://www.aliexpress.com/item/1005008493831823.html)
-- [ ] [32.5mm Round Mineral Glass Lens (optional, recommended)](https://www.aliexpress.com/item/1005004783554496.html)
-- [ ] [Gorilla Epoxy (necessary for fitting lens, useful anyway)](https://www.amazon.co.uk/Gorilla-Glue-25ml-Epoxy/dp/B009NQQJFC)
+> - [ ] [34.0 x 1.0 mm Round Mineral Glass Lens, domed or flat (optional, recommended)](https://www.aliexpress.com/item/1005011568867516.html)
 
 ### Accounts / API
 
@@ -90,7 +58,7 @@ Print all four STLs from `./hardware/stl/`:
 - Main enclosure
 - Front plate
 - Bezel
-- 2 spacers
+> - Back plate for the module
 
 ### Step 2: Heat-set Threaded Inserts
 
@@ -100,7 +68,7 @@ Start with the front plate: insert 2mm M2 threaded inserts into the larger holes
 
 <img width="400" alt="IMG_7882" src="https://github.com/user-attachments/assets/defcfb2c-cdff-4bf1-84b9-7fceeefb0caf" />
 
-Next, the two spacers. These might warp slightly, that's fine. Insert 6mm M2 inserts into each.
+> Next, the back plate. These might warp slightly, that's fine. Insert 6mm M2 inserts into each.
 
 <img width="400" alt="IMG_7887" src="https://github.com/user-attachments/assets/73b95049-5f12-4e2b-983a-5242c05f9106" />
 
@@ -114,21 +82,7 @@ Et voilà.
 
 ### Step 3 (Optional): Fitting the Lens
 
-<img width="400" alt="IMG_7902" src="https://github.com/user-attachments/assets/e555f787-ca87-4558-b1eb-107f9071f96e" />
-
-**You'll need:** Clear-drying epoxy, small applicator (match or cocktail stick works)
-
-This is the fiddliest bit. Keep it neat and you'll avoid frustration:
-
-- Apply epoxy to the front plate, not the lens
-- Lower the front plate onto the lens (easier to manage excess epoxy)
-- Have a cleaner ready for the edges (I used nail polish remover, your mileage may vary)
-- Less is more with epoxy
-- Work on a surface that won't bond to epoxy
-
-<img width="400" alt="IMG_7911" src="https://github.com/user-attachments/assets/aa497389-efd5-45c3-84dc-c997232889ac" />
-
-Let the epoxy cure according to its label before moving on.
+The lens drops into the bezel frame, see below.
 
 ### Step 4: Bezel
 
@@ -144,15 +98,11 @@ Screw 2x10mm M2 screws through the remaining two holes. They should protrude fro
 
 Peel the protective film off the screen and position it over the lens. The screws you just inserted will guide the display into place.
 
-Before clamping it down with the spacers, **make sure the antenna is attached to the module**. Press it down firmly onto the flat surface until it clicks. Orientation doesn't matter, but you do need this connection otherwise you won't get any WiFi signal.
-
-<img width="400" alt="IMG_7917" src="https://github.com/user-attachments/assets/ee53aac0-d119-4941-a814-f7ef23ffe7a0" />
+Before clamping it down with the spacers, **make sure the antenna is attached to the module**. Press it down onto the flat surface until it clicks. Orientation doesn't matter, but you do need this connection otherwise you won't get any WiFi signal.
 
 <img width="400" alt="IMG_7920" src="https://github.com/user-attachments/assets/0d4d7d86-9787-4972-aa55-8ae43c9a078b" />
 
-Now screw the spacers into those protruding screws to clamp the module in place. I recommend keeping the board plugged in at this point to help with alignment. Don't use much force, too much pressure will stress the screen.
-
-Once you're happy with the alignment, you can add a small amount of epoxy around the module to lock it in place permanently (optional, but recommended if you're happy with the build).
+> Now secure the back plate with the protruding screws to clamp the module in place. 
 
 ### Step 5: Final Assembly
 
@@ -319,12 +269,48 @@ The device auto-reboots if memory runs low (heap fragmentation from long-running
 
 With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Authenticated accounts get 4000 API credits per day — enough for continuous 22-second updates.
 
+## Change history 
+
+> Fork by egilk of [NicholasBM/micro-radar-v2](https://github.com/NicholasBM/micro-radar-v2) introduces:
+> - **Improved case** with watch glass support and better support for the CD module. The design is now in **Openscad**.
+> - **Background map** - showing coastlines and airports, for instance. (Configurable) Geojson map needs to be made manually for any area.
+> - **Speed vectors** like real displays usually have.
+> - **Path indication** in blue shows previous locations.
+> - **Sweep reveal**, i.e. new targets appear only when sweep (if enabled) reaches it. Creates a more realistic sweep effect.
+> - **Quick start** on power up, displays aircraft after just a few seconds.
+> - **Reduced dynamic memory usage** by refactoring. 
+> - Fixed issues with longitude correction.
+> - Made sweep vector thinner and more "realistic".
+
+> Nicholas Baron-Morgan did a fork of [AnthonySturdy/micro-radar](https://github.com/AnthonySturdy/micro-radar) with additional features:
+> - **Proximity coloring** — aircraft turn red (<2km) or yellow (<5km) when near each other
+> - **Military detection** — shown in blue via ICAO hex ranges (UK 43C block) and callsign prefixes (RAF, NATO, USAF, etc.)
+> - **Helicopter detection** — rotorcraft shown as circles, identified by ADS-B category or callsign (SYS, HELIMED, SAR, Coastguard)
+> - **Squawk alerts** — flashing red ring + label for emergency codes (7700/7600/7500)
+> - **Route display** — shows origin > destination airports (e.g. BCN-MAN) via adsb.lol <!-- , with heading-based direction correction -->
+> - **Aviation units** — knots, flight levels (FL350), and nautical miles for a realistic radar feel
+> - **Configurable units** — Imperial (mph/ft), Metric (km/h/m), or Aviation (kt/FL/nm) via web settings
+> - **Stats dashboard** — web page shows: planes tracked, peak simultaneous (with time), military sightings, emergencies, closest proximity pass
+> - **Altitude-based sizing** — low planes appear bigger, cruising planes smaller (configurable)
+> - **Radar sweep pulse** — expanding ring + flash when sweep hits a plane (configurable)
+> - **Compass rose** — N/S/E/W markers at screen edge, rotates with screen rotation
+> - **Range labels** — distance markers on radar rings in km, miles, or nautical miles
+> - **Screen rotation** — configurable for physical mounting alignment
+> - **Background networking** — all HTTP runs in a FreeRTOS task, zero display freezes
+> - **NTP time sync** — real clock time from longitude-derived timezone
+> - **Longitude correction** — proper map proportions at any latitude
+> - **Rate limit handling** — gracefully handles 429 responses without losing tracked aircraft
+> - **Long-running stability** — stale route cleanup, auto-reboot on low heap
+> - **Improved triangles** — screen-space heading correction, deeper chevron shape
+
 ## Notes
 
 > Originally designed and developed by [AnthonySturdy](https://github.com/AnthonySturdy/micro-radar) as part of a wedding present for a mate who loves aviation.
 
 > Inspired by [therealhacksaw](https://www.instagram.com/therealhacksaw/)'s desk radar
 
-> v2 features built with ♥︎ in Bollington
+> v2 features built with ♥︎ in Bollington, amended in Oslo
+
+> See https://github.com/TechTalkies/flight-radar for an alternative fork
 
 > JSON heapless parsing from https://github.com/tharushaudana/esp-idf-heapless-json-stream-parser
