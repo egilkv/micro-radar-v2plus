@@ -1,5 +1,7 @@
 
 //
+// NOTE: not tested yet!
+//
 // changes are:
 // * added tolerances for front plate and for M2 screw holes
 // * made support for mounting LCD module securely and squarely
@@ -41,7 +43,7 @@ pcb_dia = 38.0; // with some margin
 pcb_hgt = 6.3; // includng lcd_hgt
 
 // BUG: USB needs fine tuning
-usbm = 15; // distance between mounting holes
+usbm = 16; // distance between mounting holes
 usbx = 10.5;
 usby = 4.0+2*tol;
 
@@ -50,7 +52,7 @@ dd = 1*0.01;
 
 if (1) translate([0,-15.98,23.32]) rotate([70,0,0]) bezel(); 
 if (1) translate([0,-15.98,23.32]) rotate([70,0,0]) front(); 
-if (1) translate([0,-15.98,23.32]) rotate([70,0,0]) lid(); 
+if (1) translate([0,-15.98,23.32]) rotate([70,0,0]) backplate(); 
 
 if (1) difference () {
     case_front();
@@ -95,8 +97,7 @@ module case_front (w = cwall) {
     }
 }
 
-module case_rear (w = cwall) {
-    
+module case_rear (w = cwall) {   
   difference () {
     // full volume
    union () {
@@ -136,7 +137,6 @@ module case_rear (w = cwall) {
 }
 
 module front () {   
-
 //color("BLUE") 
     difference () {
         union () {
@@ -149,7 +149,8 @@ module front () {
         // recess for lcd
         translate([0,0,-2-dd]) {
             cylinder(d=lcd_dia+2*tol, h=dd+lcd_hgt, $fn=100);
-            translate ([-lcd_pdw/2, -lcd_pdd+lcd_dia/2, 0]) cube([lcd_pdw, 8, dd+lcd_hgt]);
+            translate ([-lcd_pdw/2, -lcd_pdd+lcd_dia/2, 0]) 
+              cube([lcd_pdw, 8, dd+lcd_hgt]);
         }
         
         // front recess for bezel, removed since it is difficult to print
@@ -170,7 +171,15 @@ module front () {
     h1 = pcb_hgt-lcd_hgt;
     translate([0, 0, -2]) difference () { 
         difference () {
-            translate([0, 0, -h1]) cylinder(d=pcb_dia + 2*2.5, h=h1, $fn=60);
+            union () {
+                translate([0, 0, -h1]) cylinder(d=pcb_dia + 2*2.5, h=h1, $fn=60);
+                // pegs
+                for (r = [-20, 20, 160]) rotate([0, 0, r])
+                  translate([pcb_dia/2+3/2, 0, -h1-1.0]) {
+                    cylinder(d=2, h=h1+1.0, $fn=30);
+                    sphere(d=2, $fn=30);
+                }
+            }
             translate([0, 0, -h1-dd]) {
                 cylinder(d=pcb_dia, h=dd+h1+dd, $fn=60);
                 // contact
@@ -178,8 +187,8 @@ module front () {
                 // access to side button
                 translate ([-pcb_dia/2-2.5-dd, -3/2, 0]) cube([8, 3, h1+dd]);
                 // access to wifi connector
-                translate ([2, pcb_dia/2-7, 0]) rotate([0,0,30])cube([15, 15, h1]);
-
+                translate ([2, pcb_dia/2-7, 0]) 
+                  rotate([0,0,30])cube([15, 15, h1]);
                 // bezel mounting holes
                 for (dx = [-1,1]) for (dy = [-1,1]) 
                   translate([dx*bmxy, dy*bmxy, 0]) {
@@ -190,7 +199,7 @@ module front () {
     }
 }    
 
-module lid () {
+module backplate () {
     h1 = pcb_hgt-lcd_hgt; 
 color("CYAN") 
     translate ([0, 0, -2-h1]) difference () {
@@ -210,13 +219,21 @@ color("CYAN")
                 cylinder(d=2.5, h=dd+h2+dd, $fn=30); 
             }
             // clearance for debug contact
-            translate([10, -10, 0]) rotate([0,0,45]) 
+            translate([11, -9, 0]) rotate([0,0,45]) 
               translate([-8/2, -6/2, 0]) cube([8, 6, dd+h2+dd]); 
             // access to battery contact
-            translate([-9, -9, 0]) rotate([0,0,-45]) 
+            translate([-11, -9, 0]) rotate([0,0,-45]) 
               translate([-9/2, -5/2, 0]) cube([9, 5, dd+h2+dd]); 
+            // clearance for usb contact
+            translate([-4-10/2, -pcb_dia/2-5, 0]) 
+              cube([10, 10, dd+h2+dd]); 
             // access to side button
-                translate ([-pcb_dia/2-5.5, -3/2, 0]) cube([8, 3, dd+h2+dd]);
+            translate ([-pcb_dia/2-6.5, -3/2, 0]) cube([8, 3, dd+h2+dd]);
+            // pegs
+            for (r = [-20, 20, 160]) rotate([0, 0, r])
+              translate([pcb_dia/2+3/2, 0, 0]) {
+                cylinder(d=2+2*tol, h=dd+h2+dd, $fn=30);
+            }
             // bezel mounting holes
             for (dx = [-1,1]) for (dy = [-1,1]) 
               translate([dx*bmxy, dy*bmxy, -(5-h2)]) {
@@ -232,14 +249,14 @@ color("RED")
     difference () {
         union () {
             cylinder(d=46.5, h=2.0/* 3.97*/, $fn=100);
-            translate([0,0,2.0-dd]) cylinder(d1=46.5, d2=42.57, h=dd+3.97-2.0, $fn=100);
+            translate([0,0,2.0-dd]) cylinder(d1=46.5, d2=42.57, h=dd+3.97-2.0, $fn=180);
         }
 
-        translate([0,0,-dd]) cylinder(d=32.92, h=dd+3.97+dd, $fn=100);
-        translate([0,0,1.56]) cylinder(d1=32.92, d2=34.9, h=3.97-1.56+dd, $fn=100);
+        translate([0,0,-dd]) cylinder(d=32.92, h=dd+3.97+dd, $fn=180);
+        translate([0,0,1.56]) cylinder(d1=32.92, d2=34.9, h=3.97-1.56+dd, $fn=180);
 
         // room for glass
-        translate([0,0,-dd]) cylinder(d=glass_dia+2*tol, h=dd+tol+1.0+tol, $fn=100);
+        translate([0,0,-dd]) cylinder(d=glass_dia+2*tol, h=dd+tol+1.0+tol, $fn=180);
 
         // four mounting holes
         for (dx = [-1,1]) for (dy = [-1,1]) 
@@ -252,14 +269,15 @@ color("RED")
 }
 
 module usb() {
-    translate ([0, 13.95+cwall+dd, -6]) rotate([90,0,0]) {
+    translate ([0, 13.95+cwall+dd, -5.0]) rotate([90,0,0]) {
         hull() for (dx = [-1, 1]) translate([dx*(usbx/2-usby/2),0,0]) 
             cylinder(d=usby, h=dd+cwall+dd, $fn=30);
         for (dx = [-1, 1]) translate([dx*(usbm/2),0,0]) 
             cylinder(d=M2, h=dd+cwall+dd, $fn=30); // BUG: countersunk?
         // recess
-        hull() for (dx = [-1, 1]) translate([dx*(usbm/2),0,dd+cwall/2]) 
+        if (0) hull() for (dx = [-1, 1]) translate([dx*(usbm/2),0,dd+0*cwall/2]) 
             cylinder(d=usby+0.4, h=cwall/2+dd, $fn=30);
-        
+        else translate([-(usbm+usby)/2, -(usby+2)/2, dd+1*cwall/2]) 
+            cube([usbm+usby, usby+2, cwall/2+dd]);
     }
 }
