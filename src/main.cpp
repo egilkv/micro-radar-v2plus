@@ -16,6 +16,10 @@
 #include "models/TrackedAircraft.h"
 
 #include "Screen.h"
+
+const int SIDE_BUTTON_PIN = 8; // NOTE: requires a strap
+const int BOOT_BUTTON_PIN = 9;
+
 LGFX tft;
 LGFX_Sprite backbuffer(&tft);
 
@@ -29,7 +33,9 @@ AircraftManager aircraftManager(configServer, network, tft);
 void setup()
 {
   Serial.begin(115200);
-  delay(1*1000); // avoids immediate serial output being cut off - uncomment if needed
+  pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);
+  pinMode(SIDE_BUTTON_PIN, INPUT_PULLUP);
+  // delay(1*1000); // avoids immediate serial output being cut off - uncomment if needed
 
   // initialise LGFX + screen
   tft.init();
@@ -75,6 +81,8 @@ void loop()
       ESP.restart();
   }
 
+  bool button1 = (digitalRead(BOOT_BUTTON_PIN) == LOW);
+
   aircraftManager.Update();
 
   // draw cycle
@@ -91,13 +99,10 @@ void loop()
     DrawScanLines(backbuffer,
       SCREEN_CENTRE, SCREEN_CENTRE,
       SCREEN_CENTRE + (std::cos(sweepAngle) * SCREEN_OUTER),
-      SCREEN_CENTRE + (std::sin(sweepAngle) * SCREEN_OUTER),
-      // thickness*spacing = 20*5
-      12
-    );
+      SCREEN_CENTRE + (std::sin(sweepAngle) * SCREEN_OUTER));
   }
 
-  aircraftManager.Draw(backbuffer, doSweep ? sweepAngle : -1);
+  aircraftManager.Draw(backbuffer, doSweep ? sweepAngle : -1, button1);
 
   // leading sweep line on top of aircraft
   if (doSweep) {

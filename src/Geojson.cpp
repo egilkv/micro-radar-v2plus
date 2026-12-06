@@ -314,7 +314,7 @@ bool FeatureCollection::Parse(const char *json_str,
 }
 
 void FeatureCollection::Draw(LGFX_Sprite& tft,
-                             int ox, int oy,
+                             int ox, int oy, float zoom,
                              uint32_t color) const {
 
     // Serial.printf("Drawing %zu features:\n", fcp->count);
@@ -325,8 +325,8 @@ void FeatureCollection::Draw(LGFX_Sprite& tft,
         switch (f->geometry.type) {
         case GEOM_POINT:
             {
-                int x = f->geometry.data.point.dx + ox;
-                int y = f->geometry.data.point.dy + oy;
+                int x = f->geometry.data.point.dx * zoom + ox;
+                int y = f->geometry.data.point.dy * zoom + oy;
                 tft.fillCircle(x, y, 2, color);
                 if (label && strlen(label) > 0) {
                     tft.setTextColor(color);
@@ -343,8 +343,8 @@ void FeatureCollection::Draw(LGFX_Sprite& tft,
                 int startY = POS_SKIP;
                 // Serial.printf("- %s [LineString]: %zu vertices\n", label, line->count);
                 for (size_t j = 0; j < line->count; j++) {
-                    int x = f->geometry.data.line_string.points[j].dx;
-                    int y = f->geometry.data.line_string.points[j].dy;
+                    int x = f->geometry.data.line_string.points[j].dx * zoom;
+                    int y = f->geometry.data.line_string.points[j].dy * zoom;
                     if (startX != POS_SKIP && x != POS_SKIP) {
                         tft.drawLine(ox+startX, oy+startY, ox+x, oy+y, color);
                     }

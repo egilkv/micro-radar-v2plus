@@ -102,7 +102,7 @@ class FeatureCollection {
                   LonLat origin, 
                   float scaleX, float scaleY, float rotation);
     void Draw(LGFX_Sprite& tft,
-                 int ox, int oy,
+                 int ox, int oy, float zoom,
                  uint32_t color) const;
    
 } ;

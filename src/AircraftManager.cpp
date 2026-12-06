@@ -115,15 +115,16 @@ void AircraftManager::Update()
     }
 }
 
-void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
+void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle, bool button1)
 {
-    DrawRadarCircles(backbuffer);
+    float zoom = button1 ? 2.0 : 1.0;
+    DrawRadarCircles(backbuffer, zoom);
 
 #if HAVE_MAP
     if (displayMap) {
         // draw map below everything else
         map_fc.Draw(backbuffer,
-                    SCREEN_CENTRE, SCREEN_CENTRE, 
+                    SCREEN_CENTRE, SCREEN_CENTRE, zoom,
                     lgfx::color888(80, 80, 0)); // brown-ish
     }
 #endif // HAVE_MAP
@@ -135,11 +136,13 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         int y0;
         for (int i = 0; i < tracked.history.size(); i++) {
             auto& entry = tracked.history[i];
+            int x1 = entry.hx * zoom;
+            int y1 = entry.hy * zoom;
             if (i > 0) {
-                backbuffer.drawLine(x0, y0, entry.hx, entry.hy, lgfx::color888(0, 0, 130)); // dark blue
+                backbuffer.drawLine(x0, y0, x1, y1, lgfx::color888(0, 0, 130)); // dark blue
             }
-            x0 = entry.hx;
-            y0 = entry.hy;
+            x0 = x1;
+            y0 = y1;
         }
     }
 #endif
@@ -148,7 +151,7 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
 
         tracked.Tick();
         LonLat pred = tracked.GetDisplayPosition();
-        ScreenXY screen = ProjectCoordinateToScreen(pred);
+        ScreenXY screen = ProjectCoordinateToScreen(pred, zoom);
         int x = screen.first;
         int y = screen.second;
 
@@ -210,11 +213,11 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
     }
 }
 
-void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
+void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer, float zoom) const
 {
-    backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, SCREEN_OUTER, lgfx::color888(0, 200, 0));
-    backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, (SCREEN_OUTER / 3) * 2, lgfx::color888(0, 64, 0));
-    backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, SCREEN_OUTER / 3, lgfx::color888(0, 32, 0));
+    backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, zoom * SCREEN_OUTER, lgfx::color888(0, 200, 0));
+    backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, zoom * (SCREEN_OUTER / 3) * 2, lgfx::color888(0, 64, 0));
+    backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, zoom * SCREEN_OUTER / 3, lgfx::color888(0, 32, 0));
     backbuffer.drawPixel(SCREEN_CENTRE, SCREEN_CENTRE, lgfx::color888(0, 150, 0));
 
     // compass labels
@@ -264,12 +267,12 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer) const
             float ly = (float)ringR;
             float rx = lx * cosA - ly * sinA;
             float ry = lx * sinA + ly * cosA;
-            backbuffer.drawString(label, SCREEN_CENTRE + (int)rx, SCREEN_CENTRE + (int)ry - tft.fontHeight());
+            backbuffer.drawString(label, SCREEN_CENTRE + zoom * rx, SCREEN_CENTRE + zoom * ry - tft.fontHeight());
         }
     }
 }
 
-ScreenXY AircraftManager::ProjectCoordinateToScreen(LonLat pred) const
+ScreenXY AircraftManager::ProjectCoordinateToScreen(LonLat pred, float zoom) const
 {
 
     const float dLon = (pred.first - origin.first) * LonScale();
@@ -288,8 +291,8 @@ ScreenXY AircraftManager::ProjectCoordinateToScreen(LonLat pred) const
         normY = ry;
     }
 
-    const short x = static_cast<short>(SCREEN_CENTRE + normX * SCREEN_RADIUS);
-    const short y = static_cast<short>(SCREEN_CENTRE + normY * SCREEN_RADIUS);
+    const short x = static_cast<short>(SCREEN_CENTRE + normX * zoom * SCREEN_RADIUS);
+    const short y = static_cast<short>(SCREEN_CENTRE + normY * zoom * SCREEN_RADIUS);
 
     return { x, y };
 }

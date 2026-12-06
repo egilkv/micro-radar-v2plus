@@ -43,8 +43,8 @@ private:
     NetworkTask& network;
     LGFX& tft;
 
-    void DrawRadarCircles(LGFX_Sprite& backbuffer) const;
-    ScreenXY ProjectCoordinateToScreen(LonLat pred) const;
+    void DrawRadarCircles(LGFX_Sprite& backbuffer, float zoom) const;
+    ScreenXY ProjectCoordinateToScreen(LonLat pred, float zoom = 1.0) const;
     void DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const;
     std::pair<float, float> ScreenAngle(const TrackedAircraft& tracked) const;
     void DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, uint32_t color, float scaleOverride = 0.0f) const;
@@ -62,7 +62,7 @@ public:
 
     void Initialise();
     void Update();
-    void Draw(LGFX_Sprite& backbuffer, float sweepAngle);
+    void Draw(LGFX_Sprite& backbuffer, float sweepAngle, bool button1);
     const Stats& GetStats() const { return stats; }
     const FeatureCollection& GetMap() const { return map_fc; }
 };
