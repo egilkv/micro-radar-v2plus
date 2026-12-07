@@ -281,6 +281,7 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 > - **Quick start** on power up, displays aircraft after just a few seconds.
 > - Add **larger fonts**.
 > - **Reduced dynamic memory usage** by refactoring. 
+> - Show (briefly) assigned IP address after having connected to WiFi.
 > - Fixed issues with longitude correction.
 > - Units default to Aviation.
 > - Made sweep vector thinner and more "realistic".

@@ -19,10 +19,8 @@ distance in altitude should be treated differetly from horizontal distance.
 For example, two aircraft at the same lat/lon but 1000m apart in altitude 
 should not be considered "close" for collision avoidance purposes.
 
-Add physical switch for e.g.:
-	Aircraft full info
+Additional options for switch:
 	Switch locations
-	Zoom in/out
 	Settings, display IP address, etc
 
 Verify if board is RGB332 and adjust color accordingly
