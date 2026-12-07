@@ -9,8 +9,8 @@
 #include "NetworkTask.h"
 #include "ConfigurationWebServer.h"
 #include "OpenSkyAuthTokenHandler.h"
-#include "LGFX.h"
-
+#include <LGFX.h>
+#include "Font.h"
 
 class AircraftManager
 {
@@ -54,6 +54,7 @@ private:
 
     ConfigurationWebServer& configServer;
     NetworkTask& network;
+    FontManager& font;
     LGFX& tft;
 
     void DrawDetails(LGFX_Sprite &backbuffer); // page showing aircraft details
@@ -71,8 +72,8 @@ private:
     float LonScale() const;
 
 public:
-    AircraftManager(ConfigurationWebServer& config, NetworkTask& networkTask, LGFX& tftGfx)
-                  : configServer(config), network(networkTask), tft(tftGfx)
+    AircraftManager(ConfigurationWebServer& config, NetworkTask& networkTask, FontManager& fm, LGFX& tftGfx)
+                  : configServer(config), network(networkTask), font(fm), tft(tftGfx)
     {
     }
     ~AircraftManager() = default;

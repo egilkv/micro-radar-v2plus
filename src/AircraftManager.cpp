@@ -143,24 +143,25 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
 
         // Aircraft icon
         DrawAircraft(backbuffer, SCREEN_CENTRE, 45, tracked, 2.0); // double size
-
+        int y = 85;
         backbuffer.setTextColor(lgfx::color888(0, 255, 0));
         backbuffer.setTextDatum(textdatum_t::middle_center);
 
         Callsign callsign = tracked.state.callsign;
-        backbuffer.setTextSize(2);
-        backbuffer.drawString(callsign.string(), SCREEN_CENTRE, 75);
-
-        backbuffer.setTextSize(1);
-        int y = 105;
-        constexpr int LINE = 15;
+        //backbuffer.setTextSize(2);
+        font.select(backbuffer, 18); 
+        backbuffer.drawString(callsign.string(), SCREEN_CENTRE, y);
+        y += 25;
+        //backbuffer.setTextSize(1);
+        font.select(backbuffer, 10); 
+        constexpr int LINE = 18;
                 
         backbuffer.drawString(tracked.route, SCREEN_CENTRE, y);
         y += LINE;
         backbuffer.drawString("ALT " + AircraftAltitude(tracked), SCREEN_CENTRE, y);
         y += LINE;
         backbuffer.drawString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y);
-        y += LINE;
+        y += LINE;                                                          // BUG: degrees in ISO 8859-1
         backbuffer.drawString("HDG " + String((int)tracked.state.trueTrack) + " deg", SCREEN_CENTRE, y);
         y += LINE;
         backbuffer.drawString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y);
@@ -173,8 +174,9 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
         }
         y += LINE;
 
-        // display only one    
-        return;
+        font.select(backbuffer);
+
+        return;         // display only one airplane
     }
     // reached end of list
     currentScreen = SCREEN_RADAR;

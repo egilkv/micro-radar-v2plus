@@ -16,19 +16,20 @@
 #include "models/TrackedAircraft.h"
 
 #include "Screen.h"
+#include "Font.h"
 
 const int SIDE_BUTTON_PIN = 8; // NOTE: requires a strap
 const int BOOT_BUTTON_PIN = 9;
 
 LGFX tft;
 LGFX_Sprite backbuffer(&tft);
-
+FontManager fontManager;
 WiFiManager wm;
 ConfigurationWebServer configServer;
 HttpRequestManager http;
 OpenSkyAuthTokenHandler authHandler(http);
 NetworkTask network(http, authHandler);
-AircraftManager aircraftManager(configServer, network, tft);
+AircraftManager aircraftManager(configServer, network, fontManager, tft);
 
 void setup()
 {
@@ -49,7 +50,9 @@ void setup()
   // establish WiFi connection
   tft.fillScreen(lgfx::color888(0, 0, 0));
   tft.setTextColor(lgfx::color888(0, 255, 0));
+  fontManager.select(tft,12);
   tft.drawCentreString("Connecting to WiFi...", SCREEN_SIZE / 2, SCREEN_SIZE / 2);
+  fontManager.select(tft);
 
   WiFiManagerHelpers::ConfigureWiFiManager(wm, tft);
   wm.autoConnect(WiFiManagerHelpers::WiFiManagerName);
