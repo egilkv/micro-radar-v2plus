@@ -30,7 +30,8 @@ void AircraftManager::Initialise()
     const String rangeLabels = configServer.GetStoredString("rangelabels");
     const String showMap = configServer.GetStoredString("showmap");
     if (unitsStr == "metric") units = METRIC;
-    else if (unitsStr == "aviation") units = AVIATION; // BUG: Imperial is default?
+    else if (unitsStr == "imperial") units = IMPERIAL;
+    else units = AVIATION;
     const String pingEffect = configServer.GetStoredString("ping");
     if (!altSize.isEmpty()) useAltitudeScaling = altSize == "true";
     if (!pingEffect.isEmpty()) displayPingEffect = pingEffect == "true";

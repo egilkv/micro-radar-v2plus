@@ -96,9 +96,9 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                 <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
                     <span>Units:</span>
                     <select name="units" class="px-3 sm:px-1 bg-black text-green-500 border border-green-500">
-                        <option value="imperial" %UNITS_IMPERIAL%>Imperial (mph,ft)</option>
-                        <option value="metric" %UNITS_METRIC%>Metric (km/h,m)</option>
                         <option value="aviation" %UNITS_AVIATION%>Aviation (kt,FL)</option>
+                        <option value="metric" %UNITS_METRIC%>Metric (km/h,m)</option>
+                        <option value="imperial" %UNITS_IMPERIAL%>Imperial (mph,ft)</option>
                     </select>
                 </label>
 
@@ -233,14 +233,14 @@ void ConfigurationWebServer::Initialise() {
                 if (var == "SCANLINE")       return scanlineEnabled == "true" ? "checked" : "";
                 if (var == "INFOTEXT")       return infoTextEnabled == "true" ? "checked" : "";
                 if (var == "TRIANGLE")       return triangleEnabled == "true" ? "checked" : "";
-                if (var == "UNITS_IMPERIAL") return (unitsValue != "metric" && unitsValue != "aviation") ? "selected" : "";
+                if (var == "UNITS_IMPERIAL") return (unitsValue == "imperial") ? "selected" : "";
                 if (var == "UNITS_METRIC")   return unitsValue == "metric" ? "selected" : "";
-                if (var == "UNITS_AVIATION") return unitsValue == "aviation" ? "selected" : "";
+                if (var == "UNITS_AVIATION") return (unitsValue != "metric" && unitsValue != "imperial") ? "selected" : "";
                 if (var == "ALTSIZE")        return altSizeEnabled == "true" ? "checked" : "";
-                if (var == "PING")          return pingEnabled == "true" ? "checked" : "";
-                if (var == "RANGELABELS")   return rangeLabelsEnabled == "true" ? "checked" : "";
-                if (var == "ROTATION")      return rotationValue;
-                if (var == "SHOWMAP")       return showMapEnabled == "true" ? "checked" : "";
+                if (var == "PING")           return pingEnabled == "true" ? "checked" : "";
+                if (var == "RANGELABELS")    return rangeLabelsEnabled == "true" ? "checked" : "";
+                if (var == "ROTATION")       return rotationValue;
+                if (var == "SHOWMAP")        return showMapEnabled == "true" ? "checked" : "";
                 return "";
             }
         );
