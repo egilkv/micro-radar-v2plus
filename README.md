@@ -273,7 +273,7 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 
 > Fork by egilk of [NicholasBM/micro-radar-v2](https://github.com/NicholasBM/micro-radar-v2) introduces:
 > - **Improved case** design with watch glass support and better support for the LCD module. The design is now in **Openscad**.
-> - **The BOOT button** can switch to an aircraft detail mode (short press) or a screen zoom mode (long press).
+> - **The BOOT button** can switch to an aircraft detail mode (short press) or a screen zoom in mode (long press). Subsequent long presses in zoom mode zoom out or in.
 > - **Background map** - showing coastlines and airports, for instance. (Configurable) Geojson map needs to be made manually for any area.
 > - **Speed vectors** like real displays usually have.
 > - **Path indication** in blue shows path traversed by each aircraft.

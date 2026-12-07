@@ -42,9 +42,12 @@ private:
 
     ScreenMode currentScreen = SCREEN_RADAR;
     int selectedAircraftIndex = 0;
-    float currentZoom = 1.0;
+
     const float ZOOM_INC = 0.05;
     const float ZOOM_MAX = 3.0;
+    const float ZOOM_MIN = 1.0;
+    float currentZoom = ZOOM_MIN;
+    float stepZoom = ZOOM_INC;
 
     // stats (since last reboot)
     Stats stats;

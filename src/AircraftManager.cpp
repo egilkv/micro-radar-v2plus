@@ -131,8 +131,7 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
             currentScreen = SCREEN_RADAR;
         } else {
             backbuffer.setTextColor(lgfx::color888(0, 255, 0));
-            backbuffer.setTextDatum(textdatum_t::middle_center);
-            backbuffer.drawString("NO AIRCRAFT", SCREEN_CENTRE, SCREEN_CENTRE);
+            backbuffer.drawCenterString("NO AIRCRAFT", SCREEN_CENTRE, SCREEN_CENTRE, font.find(18));
         }
         return;
     }
@@ -145,35 +144,33 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
         // Aircraft icon
         DrawAircraft(backbuffer, SCREEN_CENTRE, 45, tracked, 2.0); // double size
         int y = 85;
-        textdatum_t datum = backbuffer.getTextDatum();
-        backbuffer.setTextDatum(textdatum_t::middle_center);
         backbuffer.setTextColor(lgfx::color888(0, 255, 0));
 
         Callsign callsign = tracked.state.callsign;
-        backbuffer.drawString(callsign.string(), SCREEN_CENTRE, y, font.find(18));
+        backbuffer.drawCenterString(callsign.string(), SCREEN_CENTRE, y, font.find(18));
         y += 25;
 
         constexpr int LINE = 18;
                 
-        backbuffer.drawString(tracked.route, SCREEN_CENTRE, y, font.find(10));
+        backbuffer.drawCenterString(tracked.route, SCREEN_CENTRE, y, font.find(10));
         y += LINE;
-        backbuffer.drawString("ALT " + AircraftAltitude(tracked), SCREEN_CENTRE, y, font.find(10));
+        backbuffer.drawCenterString("ALT " + AircraftAltitude(tracked), SCREEN_CENTRE, y, font.find(10));
         y += LINE;
-        backbuffer.drawString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y, font.find(10));
+        backbuffer.drawCenterString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y, font.find(10));
         y += LINE;                                                          // BUG: degrees in ISO 8859-1
-        backbuffer.drawString("HDG " + String((int)tracked.state.trueTrack) + " deg", SCREEN_CENTRE, y, font.find(10));
+        backbuffer.drawCenterString("HDG " + String((int)tracked.state.trueTrack) + " deg", SCREEN_CENTRE, y, font.find(10));
         y += LINE;
-        backbuffer.drawString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y, font.find(10));
+        backbuffer.drawCenterString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y, font.find(10));
         y += LINE;
         {
             char buf[4+1];
             snprintf(buf,sizeof(buf),"%04d", tracked.state.squawk);
             buf[sizeof(buf)-1] = '\0';
-            backbuffer.drawString("SQUAWK " + String(buf), SCREEN_CENTRE, y, font.find(10));
+            backbuffer.drawCenterString("SQUAWK " + String(buf), SCREEN_CENTRE, y, font.find(10));
         }
         y += LINE;
 
-        backbuffer.setTextDatum(datum); // restore
+
 
         return;         // display only one airplane
     }
@@ -190,7 +187,15 @@ void AircraftManager::ButtonClick(int islong)
         break;
     case SCREEN_RADAR_ZOOM:
         if (islong == 2) {
-            if (currentZoom < ZOOM_MAX) currentZoom += ZOOM_INC;
+            currentZoom += stepZoom;
+            if (currentZoom >= ZOOM_MAX) {
+                currentZoom = ZOOM_MAX;
+            } else if (currentZoom <= ZOOM_MIN) {
+                currentZoom = ZOOM_MIN;
+                currentScreen = SCREEN_RADAR;
+            }
+        } else if (islong == 1) {
+            stepZoom = -stepZoom; // switch direction
         } else {
             currentScreen = SCREEN_RADAR;
         }
@@ -198,7 +203,8 @@ void AircraftManager::ButtonClick(int islong)
     default: // SCREEN_RADAR
         if (islong == 1) {
             currentScreen = SCREEN_RADAR_ZOOM;
-            currentZoom = 1.0;
+            currentZoom = ZOOM_MIN;
+            stepZoom = ZOOM_INC;
         } else if (islong == 0) {
             currentScreen = SCREEN_DETAILS;
             selectedAircraftIndex = 0;
@@ -239,8 +245,8 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         int y0;
         for (int i = 0; i < tracked.history.size(); i++) {
             auto& entry = tracked.history[i];
-            int x1 = SCREEN_CENTRE + (entry.hx - SCREEN_CENTRE) * zoom;
-            int y1 = SCREEN_CENTRE + (entry.hy - SCREEN_CENTRE) * zoom;
+            int x1 = SCREEN_CENTRE + (float)(entry.hx - SCREEN_CENTRE) * zoom;
+            int y1 = SCREEN_CENTRE + (float)(entry.hy - SCREEN_CENTRE) * zoom;
             if (i > 0) {
                 backbuffer.drawLine(x0, y0, x1, y1, lgfx::color888(0, 0, 130)); // dark blue
             }
@@ -377,8 +383,10 @@ ScreenXY AircraftManager::ProjectCoordinateToScreen(LonLat pred, float zoom) con
         normY = ry;
     }
 
-    const short x = static_cast<short>(SCREEN_CENTRE + normX * zoom * SCREEN_RADIUS);
-    const short y = static_cast<short>(SCREEN_CENTRE + normY * zoom * SCREEN_RADIUS);
+    //const short x = static_cast<short>(SCREEN_CENTRE + normX * zoom * SCREEN_RADIUS);
+    //const short y = static_cast<short>(SCREEN_CENTRE + normY * zoom * SCREEN_RADIUS);
+    short x = SCREEN_CENTRE + normX * zoom * (float)SCREEN_RADIUS;
+    short y = SCREEN_CENTRE + normY * zoom * (float)SCREEN_RADIUS;
 
     return { x, y };
 }
