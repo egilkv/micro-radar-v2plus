@@ -6,7 +6,6 @@
 #include "Screen.h"
 #include <cmath>
 
-
 #if HAVE_MAP
 // Actual GeoJSON map data
 static const char map_geojson[] = {
@@ -115,9 +114,111 @@ void AircraftManager::Update()
     }
 }
 
-void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle, bool button1)
+void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
 {
-    float zoom = button1 ? 2.0 : 1.0;
+    backbuffer.fillScreen(TFT_BLACK);
+
+    // Outer circular frame
+    backbuffer.drawCircle(
+        SCREEN_CENTRE,
+        SCREEN_CENTRE,
+        SCREEN_OUTER-5,
+        lgfx::color888(0, 200, 0));
+
+    if (trackedAircraft.empty()) {
+        if (selectedAircraftIndex > 0) {
+            currentScreen = SCREEN_RADAR;
+        } else {
+            backbuffer.setTextColor(lgfx::color888(0, 255, 0));
+            backbuffer.setTextDatum(textdatum_t::middle_center);
+            backbuffer.drawString("NO AIRCRAFT", SCREEN_CENTRE, SCREEN_CENTRE);
+        }
+        return;
+    }
+
+    int i = 0; 
+    // traverse map
+    for (auto& [icao, tracked] : trackedAircraft) {
+        if (i++ < selectedAircraftIndex) continue;
+
+        // Aircraft icon
+        DrawAircraft(backbuffer, SCREEN_CENTRE, 45, tracked, 2.0); // double size
+
+        backbuffer.setTextColor(lgfx::color888(0, 255, 0));
+        backbuffer.setTextDatum(textdatum_t::middle_center);
+
+        Callsign callsign = tracked.state.callsign;
+        backbuffer.setTextSize(2);
+        backbuffer.drawString(callsign.string(), SCREEN_CENTRE, 75);
+
+        backbuffer.setTextSize(1);
+        int y = 105;
+        constexpr int LINE = 15;
+                
+        backbuffer.drawString(tracked.route, SCREEN_CENTRE, y);
+        y += LINE;
+        backbuffer.drawString("ALT " + AircraftAltitude(tracked), SCREEN_CENTRE, y);
+        y += LINE;
+        backbuffer.drawString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y);
+        y += LINE;
+        backbuffer.drawString("HDG " + String((int)tracked.state.trueTrack) + " deg", SCREEN_CENTRE, y);
+        y += LINE;
+        backbuffer.drawString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y);
+        y += LINE;
+        {
+            char buf[4+1];
+            snprintf(buf,sizeof(buf),"%04d", tracked.state.squawk);
+            buf[sizeof(buf)-1] = '\0';
+            backbuffer.drawString("SQUAWK " + String(buf), SCREEN_CENTRE, y);
+        }
+        y += LINE;
+
+        // display only one    
+        return;
+    }
+    // reached end of list
+    currentScreen = SCREEN_RADAR;
+}
+
+void AircraftManager::ButtonClick(int islong)
+{
+    switch (currentScreen) {
+    case SCREEN_DETAILS:
+        if (islong == 1) currentScreen = SCREEN_RADAR;
+        else if (islong == 0) ++selectedAircraftIndex;
+        break;
+    case SCREEN_RADAR_ZOOM:
+        if (islong == 2) {
+            if (currentZoom < ZOOM_MAX) currentZoom += ZOOM_INC;
+        } else {
+            currentScreen = SCREEN_RADAR;
+        }
+        break;
+    default: // SCREEN_RADAR
+        if (islong == 1) {
+            currentScreen = SCREEN_RADAR_ZOOM;
+            currentZoom = 1.0;
+        } else if (islong == 0) {
+            currentScreen = SCREEN_DETAILS;
+            selectedAircraftIndex = 0;
+        }
+        break;
+    }
+}
+
+bool AircraftManager::CanSweep() const
+{
+    return currentScreen == SCREEN_RADAR || currentScreen == SCREEN_RADAR_ZOOM;
+}
+
+void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
+{
+    if (currentScreen == SCREEN_DETAILS) {
+        DrawDetails(backbuffer);
+        return;
+    }
+
+    float zoom = currentScreen == SCREEN_RADAR_ZOOM ? currentZoom : 1.0;
     DrawRadarCircles(backbuffer, zoom);
 
 #if HAVE_MAP
@@ -131,6 +232,7 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle, bool butto
 
 #if HAVE_HISTORY
     for (auto& [icao, tracked] : trackedAircraft) {
+        if (!tracked.appeared) continue;
         // show history trail first so it does not appear on top of other info
         int x0;
         int y0;
@@ -155,10 +257,6 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle, bool butto
         ScreenXY screen = ProjectCoordinateToScreen(pred, zoom);
         int x = screen.first;
         int y = screen.second;
-
-        uint32_t color = (stats.IsMilitary(tracked) && !stats.IsHelicopter(tracked))
-            ? lgfx::color888(0, 100, 255)
-            : GetProximityColor(tracked);
 
         // pulse ring: expands and fades after sweep hits
         float pdx = x - SCREEN_CENTRE;
@@ -194,21 +292,7 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle, bool butto
         if (displayInfoText)
             DrawAircraftInfo(backbuffer, x, y, tracked);
 
-        if (tracked.state.category == 7 || stats.IsHelicopter(tracked)) {
-            float altFactor = 1.0f;
-            if (useAltitudeScaling) {
-                altFactor = 1.6f - (tracked.state.baroAltitude / 12000.0f) * 0.9f;
-                altFactor = max(0.7f, min(1.6f, altFactor));
-            }
-            int r = (int)(5.0f * altFactor);
-            backbuffer.drawCircle(x, y, r, color);
-            backbuffer.drawCircle(x, y, r - 1, color);
-        } else if (displayTriangles) {
-            DrawAircraftTriangle(backbuffer, x, y, tracked, color);
-        } else {
-            if (SHOW_VELOCITY) backbuffer.drawCircle(x, y, 3, color);
-            else backbuffer.fillCircle(x, y, 3, color);
-        }
+        DrawAircraft(backbuffer, x, y, tracked);
         DrawVelocity(backbuffer, x, y, tracked);
         DrawSquawkAlert(backbuffer, x, y, tracked);
     }
@@ -314,32 +398,40 @@ void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, co
         backbuffer.drawString(tracked.route, x + 5, y + 5 + lineHeight * line);
         line++;
     }
+    if (!SHOW_VELOCITY) {
+        backbuffer.drawString(AircraftSpeed(tracked), x + 5, y + 5 + lineHeight * line);
+        line++;
+    }
+    backbuffer.drawString(AircraftAltitude(tracked), x + 5, y + 5 + lineHeight * line);
+}
 
-    int speed, alt;
+String AircraftManager::AircraftSpeed(const TrackedAircraft& tracked) const
+{
+    int speed;
     if (units == METRIC) {
         speed = (int)(tracked.state.velocity * 3.6f);
-        alt = max(0, (int)tracked.state.baroAltitude);
-        if (!SHOW_VELOCITY) {
-            backbuffer.drawString(String(speed) + " km/h", x + 5, y + 5 + lineHeight * line);
-            line++;
-        }
-        backbuffer.drawString(String(alt) + " m", x + 5, y + 5 + lineHeight * line);
-    } else if (units == AVIATION) {
-        speed = (int)(tracked.state.velocity * 1.944f);
-        alt = max(0, (int)(tracked.state.baroAltitude * 3.281f));
-        if (!SHOW_VELOCITY) {
-            backbuffer.drawString(String(speed) + " kt", x + 5, y + 5 + lineHeight * line);
-            line++;
-        }
-        backbuffer.drawString("FL" + String(alt / 100), x + 5, y + 5 + lineHeight * line);
-    } else {
+        return String(speed) + " km/h";
+    } else if (units == IMPERIAL) {
         speed = (int)(tracked.state.velocity * 2.237f);
+        return String(speed) + " mph";
+    } else { // AVIATION
+        speed = (int)(tracked.state.velocity * 1.944f);
+        return String(speed) + " kts";
+    }
+}
+
+String AircraftManager::AircraftAltitude(const TrackedAircraft& tracked) const
+{
+    int alt;
+    if (units == METRIC) {
+        alt = max(0, (int)tracked.state.baroAltitude);
+        return String(alt) + " m";
+    } else if (units == IMPERIAL) {
         alt = max(0, (int)(tracked.state.baroAltitude * 3.281f));
-        if (!SHOW_VELOCITY) {
-            backbuffer.drawString(String(speed) + " mph", x + 5, y + 5 + lineHeight * line);
-            line++;
-        }
-        backbuffer.drawString(String(alt) + " ft", x + 5, y + 5 + lineHeight * line);
+        return String(alt) + " ft";
+    } else { // AVIATION
+        alt = max(0, (int)(tracked.state.baroAltitude * 3.281f));
+        return "FL" + String(alt / 100);
     }
 }
 
@@ -352,15 +444,39 @@ std::pair<float, float> AircraftManager::ScreenAngle(const TrackedAircraft& trac
     return { sin(screenAngle), cos(screenAngle) }; // in radians
 }
 
-void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, uint32_t color, float scaleOverride) const
+void AircraftManager::DrawAircraft(LGFX_Sprite& backbuffer, int x, int y, 
+    const TrackedAircraft& tracked, float scaleOverride) const
+{
+    uint32_t color = (stats.IsMilitary(tracked) && !stats.IsHelicopter(tracked))
+                    ? lgfx::color888(0, 100, 255)
+                    : GetProximityColor(tracked);
+    if (tracked.state.category == 7 || stats.IsHelicopter(tracked)) {
+        float altFactor = 1.0f;
+        if (useAltitudeScaling) {
+            altFactor = 1.6f - (tracked.state.baroAltitude / 12000.0f) * 0.9f;
+            altFactor = max(0.7f, min(1.6f, altFactor));
+        }
+        int r = (int)(5.0f * altFactor * scaleOverride);
+        backbuffer.drawCircle(x, y, r, color);
+        backbuffer.drawCircle(x, y, r - 1, color);
+    } else if (displayTriangles) {
+        DrawAircraftTriangle(backbuffer, x, y, tracked, color, scaleOverride);
+    } else {
+        if (SHOW_VELOCITY) backbuffer.drawCircle(x, y, 3*scaleOverride, color);
+        else backbuffer.fillCircle(x, y, 3*scaleOverride, color);
+    }
+}
+
+void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y, 
+    const TrackedAircraft& tracked, uint32_t color, float scaleOverride) const
 {
     float altFactor = 1.0f;
     if (useAltitudeScaling) {
         altFactor = 1.6f - (tracked.state.baroAltitude / 12000.0f) * 0.9f;
         altFactor = max(0.7f, min(1.6f, altFactor));
     }
-    if (scaleOverride > 0.0f) altFactor *= scaleOverride;
-
+    altFactor *= scaleOverride;
+#if 1
     // adjust heading for longitude scaling so chevron points in screen-space direction
     auto [sinA, cosA] = ScreenAngle(tracked);
 
@@ -382,6 +498,69 @@ void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y
 
     backbuffer.fillTriangle(nx, ny, wlx, wly, tx, ty, color);
     backbuffer.fillTriangle(nx, ny, wrx, wry, tx, ty, color);
+
+#else
+    // Airplane style from https://github.com/TechTalkies/flight-radar/
+    // BUG: ignores scale
+
+    const float dx = std::sin(radians(tracked.state.trueTrack));
+    const float dy = -std::cos(radians(tracked.state.trueTrack));
+
+    const float px = -dy;
+    const float py = dx;
+
+    constexpr float BODY_FRONT = 8.0f;
+    constexpr float BODY_REAR = 6.0f;
+
+    constexpr float WING_SPAN = 8.0f;
+    constexpr float WING_SWEEP = 4.0f;
+
+    // Fuselage endpoints
+    const float noseX = x + dx * BODY_FRONT;
+    const float noseY = y + dy * BODY_FRONT;
+
+    const float tailX = x - dx * BODY_REAR;
+    const float tailY = y - dy * BODY_REAR;
+
+    // Rounded fuselage (implemented as 3 parallel lines)
+    for (int i = -1; i <= 1; i++) {
+        backbuffer.drawLine(
+            noseX + px * i,
+            noseY + py * i,
+            tailX + px * i,
+            tailY + py * i,
+            color);
+    }
+
+    // Rounded ends
+    backbuffer.fillCircle(noseX, noseY, 1, color);
+    backbuffer.fillCircle(tailX, tailY, 1, color);
+
+    // Wing triangle
+    const float wingCenterX = x + dx * 2.5f;
+    const float wingCenterY = y + dy * 2.5f;
+
+    const float leftWingX =
+        wingCenterX + px * WING_SPAN - dx * WING_SWEEP;
+
+    const float leftWingY =
+        wingCenterY + py * WING_SPAN - dy * WING_SWEEP;
+
+    const float rightWingX =
+        wingCenterX - px * WING_SPAN - dx * WING_SWEEP;
+
+    const float rightWingY =
+        wingCenterY - py * WING_SPAN - dy * WING_SWEEP;
+
+    backbuffer.fillTriangle(
+        wingCenterX,
+        wingCenterY,
+        leftWingX,
+        leftWingY,
+        rightWingX,
+        rightWingY,
+        color);
+#endif
 }
 
 void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const

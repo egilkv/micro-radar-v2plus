@@ -26,12 +26,25 @@ private:
     bool displayInfoText = true;
     bool displayTriangles = true;
     enum Units { IMPERIAL, METRIC, AVIATION };
-    Units units = IMPERIAL;
+    Units units = AVIATION; // default to aviation
     bool useAltitudeScaling = true;
     bool displayRangeLabels = true;
     bool displayPingEffect = true;
     bool displayMap = true;
     float screenRotation = 0.0f;
+
+    // dealing with screen modes
+    enum ScreenMode {
+        SCREEN_RADAR,
+        SCREEN_RADAR_ZOOM,
+        SCREEN_DETAILS
+    };
+
+    ScreenMode currentScreen = SCREEN_RADAR;
+    int selectedAircraftIndex = 0;
+    float currentZoom = 1.0;
+    const float ZOOM_INC = 0.05;
+    const float ZOOM_MAX = 3.0;
 
     // stats (since last reboot)
     Stats stats;
@@ -43,14 +56,18 @@ private:
     NetworkTask& network;
     LGFX& tft;
 
+    void DrawDetails(LGFX_Sprite &backbuffer); // page showing aircraft details
     void DrawRadarCircles(LGFX_Sprite& backbuffer, float zoom) const;
     ScreenXY ProjectCoordinateToScreen(LonLat pred, float zoom = 1.0) const;
     void DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const;
     std::pair<float, float> ScreenAngle(const TrackedAircraft& tracked) const;
-    void DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, uint32_t color, float scaleOverride = 0.0f) const;
+    void DrawAircraft(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, float scaleOverride = 1.0f) const;
+    void DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, uint32_t color, float scaleOverride = 1.0f) const;
     void DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const;
     void DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const;
     uint32_t GetProximityColor(const TrackedAircraft& tracked) const;
+    String AircraftSpeed(const TrackedAircraft& tracked) const;
+    String AircraftAltitude(const TrackedAircraft& tracked) const;
     float LonScale() const;
 
 public:
@@ -62,7 +79,9 @@ public:
 
     void Initialise();
     void Update();
-    void Draw(LGFX_Sprite& backbuffer, float sweepAngle, bool button1);
+    void ButtonClick(int islong);
+    bool CanSweep() const;
+    void Draw(LGFX_Sprite& backbuffer, float sweepAngle);
     const Stats& GetStats() const { return stats; }
     const FeatureCollection& GetMap() const { return map_fc; }
 };

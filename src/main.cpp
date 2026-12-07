@@ -40,7 +40,7 @@ void setup()
   // initialise LGFX + screen
   tft.init();
   tft.invertDisplay(true);
-  pinMode(3, OUTPUT);
+  pinMode(3, OUTPUT); // BUG: what is this pin for?
   digitalWrite(3, HIGH);
 
   backbuffer.setColorDepth(8);
@@ -81,31 +81,52 @@ void loop()
       ESP.restart();
   }
 
+  Timestamp now = millis();
+
+  static Timestamp button1_pressed = 0;
+  static bool was_button1 = false;
   bool button1 = (digitalRead(BOOT_BUTTON_PIN) == LOW);
+  if (button1) {
+    if (!was_button1) button1_pressed = now;
+    if (button1_pressed != 0 && now - button1_pressed >= 1000) { // long click
+      button1_pressed = 0;
+      Serial.printf("LONG click\n");
+      aircraftManager.ButtonClick(1);
+    } else if (button1_pressed == 0) { // button still held down
+      aircraftManager.ButtonClick(2);
+    }
+  } else if (was_button1) { // released
+    if (button1_pressed != 0) {
+      Serial.printf("SHORT click\n");
+      aircraftManager.ButtonClick(0); // short click
+    }
+    button1_pressed = 0;
+  }
+  was_button1 = button1;
 
   aircraftManager.Update();
 
   // draw cycle
   backbuffer.fillScreen(lgfx::color888(0, 0, 0));
 
-  float sweepAngle = fmod(millis() / 3000.0f, 2.0f * PI); // BUG: reconsider sweep time
+  float sweepAngle = fmod(now / 3000.0f, 2*PI); // BUG: reconsider sweep time
   if (sweepAngle < 0) sweepAngle += 2*PI; // keep positive
 
   // sweep lines on top of aircraft
   String renderScanlines = configServer.GetStoredString("scanline");
   bool doSweep = renderScanlines.isEmpty() || renderScanlines == "true";
 
-  if (doSweep) {
+  if (doSweep && aircraftManager.CanSweep()) {
     DrawScanLines(backbuffer,
       SCREEN_CENTRE, SCREEN_CENTRE,
       SCREEN_CENTRE + (std::cos(sweepAngle) * SCREEN_OUTER),
       SCREEN_CENTRE + (std::sin(sweepAngle) * SCREEN_OUTER));
   }
 
-  aircraftManager.Draw(backbuffer, doSweep ? sweepAngle : -1, button1);
+  aircraftManager.Draw(backbuffer, doSweep ? sweepAngle : -1);
 
   // leading sweep line on top of aircraft
-  if (doSweep) {
+  if (doSweep && aircraftManager.CanSweep()) {
     DrawLeadingScanLine(backbuffer,
       SCREEN_CENTRE, SCREEN_CENTRE,
       SCREEN_CENTRE + (std::cos(sweepAngle) * SCREEN_OUTER),

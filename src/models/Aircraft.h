@@ -21,10 +21,11 @@ class Icao24 {
     }
 
     String string() const {
+        char buf[6+1];
         if (val < 0) return String("?");
-        String s = String(val, HEX);
-        while (s.length() < 6) s = "0" + s;
-        return s;
+        snprintf(buf,sizeof(buf),"%06X", val); // upper case HEX
+        buf[sizeof(buf)-1] = '\0';
+        return String(buf);
     }
 };
 
