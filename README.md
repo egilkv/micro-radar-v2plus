@@ -15,7 +15,7 @@
 
 At the core of this project is the ESP32-C3 module with an integrated 240x240 IPS screen. No soldering required. The module does all the heavy lifting.
 
-> I used dark grey PLA filament for the print, but any colour will work just fine.
+I used dark grey PLA filament for the print, but any colour will work just fine.
 
 ### Tools you'll need
 
@@ -171,14 +171,14 @@ That's it! Once you've configured everything, you should see a live view of all 
 
 ## FAQ
 
-> the port is busy or doesn't exist
+> The port is busy or doesn't exist
 
 Restart VS Code *after* plugging in the device. If VS Code was already open, it may default to a stale port from before the device was connected.
 
 If that doesn't work, look for the button with a small "Plug" icon on VS Code's bottom bar (it might say "auto", "cu.usbmodem101", or similar). Click it and select the option that shows your device's name.
 <br/><br/>
 
-> the 3D print failed
+> The 3D print failed
 
 If you're using a Bambu Lab printer, make sure you're opening the `.3mf` file, since it includes the correct print bed and settings.
 
@@ -205,7 +205,7 @@ This appears to be a Windows-specific issue. Either of these should fix it:
 Make sure your latitude and longitude are as precise as possible. You can get exact coordinates by right-clicking your location in Google Maps. Even a small error (e.g. 53.2 vs 53.294) shifts the centre by several kilometres.
 <br/><br/>
 
-> Some planes don't show a route (origin > destination)
+> Some planes don't show a route (origin - destination)
 
 Route data comes from adsb.lol which is a free community database. Not all callsigns are in their system. The device will retry every 5 minutes in case the data appears. Common airlines (easyJet, Ryanair, Lufthansa etc.) usually have good coverage.
 <br/><br/>
@@ -235,9 +235,9 @@ The route database stores a fixed direction per callsign. We use the aircraft's 
 
 > What unit options are available?
 
+- **Aviation** — knots, flight levels (FL350), nautical miles on range rings
 - **Imperial** — mph, feet, miles on range rings
 - **Metric** — km/h, metres, km on range rings
-- **Aviation** — knots, flight levels (FL350), nautical miles on range rings
 <br/><br/>
 
 > How do I correct the screen orientation?
@@ -273,8 +273,8 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 
 > Fork by egilk of [NicholasBM/micro-radar-v2](https://github.com/NicholasBM/micro-radar-v2) introduces:
 > - **Improved case** with watch glass support and better support for the CD module. The design is now in **Openscad**.
+> - **The BOOT button** can switch to an aircraft detail mode (short press) or a screen zoom mode (long press).
 > - **Background map** - showing coastlines and airports, for instance. (Configurable) Geojson map needs to be made manually for any area.
-> - **The BOOT button**, when kept pressed, zooms the display 2X.
 > - **Speed vectors** like real displays usually have.
 > - **Path indication** in blue shows previous locations.
 > - **Sweep reveal**, i.e. new targets appear only when sweep (if enabled) reaches it. Creates a more realistic sweep effect.
@@ -310,8 +310,8 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 
 > Inspired by [therealhacksaw](https://www.instagram.com/therealhacksaw/)'s desk radar
 
-> v2 features built with ♥︎ in Bollington, amended in Oslo
+> v2 features built with ♥︎ in Bollington, further developed in Oslo
 
-> See https://github.com/TechTalkies/flight-radar for an alternative fork
+> The airplane detail mode is from https://github.com/TechTalkies/flight-radar, an alternative fork
 
 > JSON heapless parsing from https://github.com/tharushaudana/esp-idf-heapless-json-stream-parser
