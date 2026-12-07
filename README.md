@@ -272,15 +272,17 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 ## Change history 
 
 > Fork by egilk of [NicholasBM/micro-radar-v2](https://github.com/NicholasBM/micro-radar-v2) introduces:
-> - **Improved case** with watch glass support and better support for the CD module. The design is now in **Openscad**.
+> - **Improved case** design with watch glass support and better support for the LCD module. The design is now in **Openscad**.
 > - **The BOOT button** can switch to an aircraft detail mode (short press) or a screen zoom mode (long press).
 > - **Background map** - showing coastlines and airports, for instance. (Configurable) Geojson map needs to be made manually for any area.
 > - **Speed vectors** like real displays usually have.
-> - **Path indication** in blue shows previous locations.
+> - **Path indication** in blue shows path traversed by each aircraft.
 > - **Sweep reveal**, i.e. new targets appear only when sweep (if enabled) reaches it. Creates a more realistic sweep effect.
 > - **Quick start** on power up, displays aircraft after just a few seconds.
+> - Add **larger fonts**.
 > - **Reduced dynamic memory usage** by refactoring. 
 > - Fixed issues with longitude correction.
+> - Units default to Aviation.
 > - Made sweep vector thinner and more "realistic".
 
 > Nicholas Baron-Morgan did a fork of [AnthonySturdy/micro-radar](https://github.com/AnthonySturdy/micro-radar) with additional features:

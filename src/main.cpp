@@ -50,9 +50,9 @@ void setup()
   // establish WiFi connection
   tft.fillScreen(lgfx::color888(0, 0, 0));
   tft.setTextColor(lgfx::color888(0, 255, 0));
-  fontManager.select(tft,12);
-  tft.drawCentreString("Connecting to WiFi...", SCREEN_SIZE / 2, SCREEN_SIZE / 2);
-  fontManager.select(tft);
+  //fontManager.select(tft,12);
+  tft.drawCentreString("Connecting to WiFi...", SCREEN_SIZE / 2, SCREEN_SIZE / 2, fontManager.find(12));
+  //fontManager.select(tft);
 
   WiFiManagerHelpers::ConfigureWiFiManager(wm, tft);
   wm.autoConnect(WiFiManagerHelpers::WiFiManagerName);

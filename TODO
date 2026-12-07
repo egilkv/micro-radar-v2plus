@@ -25,6 +25,10 @@ Add physical switch for e.g.:
 	Zoom in/out
 	Settings, display IP address, etc
 
+Verify if board is RGB332 and adjust color accordingly
+
+Move DrawHelpers.h
+
 Show IP address allocated for a few seconds and also connect error messages
 	STA IP Address: 192.168.1.20
 

@@ -145,37 +145,35 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
         // Aircraft icon
         DrawAircraft(backbuffer, SCREEN_CENTRE, 45, tracked, 2.0); // double size
         int y = 85;
-        backbuffer.setTextColor(lgfx::color888(0, 255, 0));
+        textdatum_t datum = backbuffer.getTextDatum();
         backbuffer.setTextDatum(textdatum_t::middle_center);
+        backbuffer.setTextColor(lgfx::color888(0, 255, 0));
 
         Callsign callsign = tracked.state.callsign;
-        //backbuffer.setTextSize(2);
-        font.select(backbuffer, 18); 
-        backbuffer.drawString(callsign.string(), SCREEN_CENTRE, y);
+        backbuffer.drawString(callsign.string(), SCREEN_CENTRE, y, font.find(18));
         y += 25;
-        //backbuffer.setTextSize(1);
-        font.select(backbuffer, 10); 
+
         constexpr int LINE = 18;
                 
-        backbuffer.drawString(tracked.route, SCREEN_CENTRE, y);
+        backbuffer.drawString(tracked.route, SCREEN_CENTRE, y, font.find(10));
         y += LINE;
-        backbuffer.drawString("ALT " + AircraftAltitude(tracked), SCREEN_CENTRE, y);
+        backbuffer.drawString("ALT " + AircraftAltitude(tracked), SCREEN_CENTRE, y, font.find(10));
         y += LINE;
-        backbuffer.drawString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y);
+        backbuffer.drawString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y, font.find(10));
         y += LINE;                                                          // BUG: degrees in ISO 8859-1
-        backbuffer.drawString("HDG " + String((int)tracked.state.trueTrack) + " deg", SCREEN_CENTRE, y);
+        backbuffer.drawString("HDG " + String((int)tracked.state.trueTrack) + " deg", SCREEN_CENTRE, y, font.find(10));
         y += LINE;
-        backbuffer.drawString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y);
+        backbuffer.drawString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y, font.find(10));
         y += LINE;
         {
             char buf[4+1];
             snprintf(buf,sizeof(buf),"%04d", tracked.state.squawk);
             buf[sizeof(buf)-1] = '\0';
-            backbuffer.drawString("SQUAWK " + String(buf), SCREEN_CENTRE, y);
+            backbuffer.drawString("SQUAWK " + String(buf), SCREEN_CENTRE, y, font.find(10));
         }
         y += LINE;
 
-        font.select(backbuffer);
+        backbuffer.setTextDatum(datum); // restore
 
         return;         // display only one airplane
     }
