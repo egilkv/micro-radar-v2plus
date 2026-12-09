@@ -146,6 +146,7 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
                 continue;
             }
             int y = 36;
+            tracked.appeared = true;
 
             // Aircraft icon
             DrawAircraft(backbuffer, SCREEN_CENTRE, y, tracked, 2.0); // double size
