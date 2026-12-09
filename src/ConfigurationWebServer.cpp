@@ -21,7 +21,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                 <div>Military spotted: %STAT_MILITARY% %STAT_LAST_MIL%</div>
                 <div>Emergencies: %STAT_EMERGENCY% %STAT_LAST_EMER%</div>
                 <div>Closest pass: %STAT_CLOSEST%</div>
-                <div>Map features: %STAT_MAP_FEATURES% of %STAT_MAP_ORIGINAL%</div>
+                <!-- <div>Map features: %STAT_MAP_FEATURES% of %STAT_MAP_ORIGINAL%</div> -->
             </div>
 
             <form id="cfg" action="/save" method="POST" class="flex flex-col gap-4 sm:gap-2">
