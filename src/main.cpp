@@ -21,6 +21,8 @@
 const int SIDE_BUTTON_PIN = 8; // NOTE: requires a strap
 const int BOOT_BUTTON_PIN = 9;
 
+static Timestamp welcomeSplash;
+
 LGFX tft;
 LGFX_Sprite backbuffer(&tft);
 FontManager fontManager;
@@ -55,7 +57,11 @@ void setup()
   WiFiManagerHelpers::ConfigureWiFiManager(wm, tft);
   wm.autoConnect(WiFiManagerHelpers::WiFiManagerName);
 
-  tft.drawCentreString(WiFi.localIP().toString(), SCREEN_SIZE / 2, SCREEN_SIZE / 2 + 20, fontManager.find(18));
+  // show assigned IP address when connected
+  tft.fillScreen(lgfx::color888(0, 0, 0));
+  tft.drawCentreString("http://" DNS_MICRORADAR ".local/", SCREEN_SIZE / 2, SCREEN_SIZE / 2 - 10, fontManager.find(12));
+  tft.drawCentreString(WiFi.localIP().toString(), SCREEN_SIZE / 2, SCREEN_SIZE / 2 + 10, fontManager.find(18));
+  welcomeSplash = millis();
 
   // sync time via NTP — estimate timezone from longitude
   double cfgLon = configServer.GetStoredString("longitude").toDouble();
@@ -108,6 +114,8 @@ void loop()
   was_button1 = button1;
 
   aircraftManager.Update();
+
+  if (now - welcomeSplash < 2500L) return; // keep splash screen for 2.5 seconds
 
   // draw cycle
   backbuffer.fillScreen(lgfx::color888(0, 0, 0));

@@ -13,6 +13,7 @@ Get rid of triangle aircraft altogether?
 Circle instead of filled circle?
 Check out altitude sizing
 Sweep line is not drawn properly, there is a double line depending on angle
+Show assigned PI address for a bit longer on startup
 
 Distance between aircraft is rather stupid since 
 distance in altitude should be treated differetly from horizontal distance. 

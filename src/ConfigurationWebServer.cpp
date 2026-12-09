@@ -189,7 +189,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
 
 void ConfigurationWebServer::Initialise() {
     // start mDNS and check result
-    if (!MDNS.begin("microradar")) {
+    if (!MDNS.begin(DNS_MICRORADAR)) {
         Serial.println("[WARN] Failed to start mDNS. Continuing without mDNS...");
     }
 

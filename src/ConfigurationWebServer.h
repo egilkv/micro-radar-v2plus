@@ -4,6 +4,8 @@
 #include <Preferences.h>
 #include <functional>
 
+#define DNS_MICRORADAR "microradar" // microradar.local
+
 class ConfigurationWebServer {
 private:
     AsyncWebServer server;
