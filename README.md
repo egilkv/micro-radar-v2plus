@@ -20,7 +20,7 @@ I used dark grey PLA filament for the print, but any colour will work just fine.
 ### Tools you'll need
 
 - Small screwdriver (for M2 screws)
-- Soldering iron (for setting the threaded inserts)
+> - Soldering iron with adjustable temperature (for setting the threaded inserts)
 
 Set up a clean, organised workspace before you start. You'll be handling small components and epoxy, so a dedicated area helps. Keep a damp cloth nearby for cleaning if needed, and ensure your soldering iron has adequate ventilation.
 
@@ -65,7 +65,9 @@ Print all four STLs from `./hardware/stl/`:
 
 **You'll need:** Soldering iron, M2 threaded inserts
 
-Start with the front plate: insert 2mm M2 threaded inserts into the larger holes using the soldering iron.
+> The iron temperature should be set to around 200&deg;C or maybe a tad above. Be patient, don't force it.
+
+Start with the front plate: insert 2mm M2 threaded inserts into the larger holes using the soldering iron. 
 
 <img width="400" alt="IMG_7882" src="https://github.com/user-attachments/assets/defcfb2c-cdff-4bf1-84b9-7fceeefb0caf" />
 
