@@ -71,7 +71,7 @@ private:
     void DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const;
     uint32_t GetProximityColor(const TrackedAircraft& tracked) const;
     String AircraftSpeed(const TrackedAircraft& tracked) const;
-    String AircraftAltitude(const TrackedAircraft& tracked) const;
+    String AircraftAltitude(const float altitude, bool isStat = false) const;
     float LonScale() const;
 
 public:

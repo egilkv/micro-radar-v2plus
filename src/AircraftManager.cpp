@@ -123,7 +123,7 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
     backbuffer.drawCircle(
         SCREEN_CENTRE,
         SCREEN_CENTRE,
-        SCREEN_OUTER-5,
+        SCREEN_OUTER-1,
         lgfx::color888(0, 200, 0));
 
     if (trackedAircraft.empty()) {
@@ -131,7 +131,7 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
             currentScreen = SCREEN_RADAR;
         } else {
             backbuffer.setTextColor(lgfx::color888(0, 255, 0));
-            backbuffer.drawCenterString("NO AIRCRAFT", SCREEN_CENTRE, SCREEN_CENTRE, font.find(18));
+            backbuffer.drawCenterString("NO AIRCRAFT", SCREEN_CENTRE, SCREEN_CENTRE-10, font.find(18));
         }
         return;
     }
@@ -140,26 +140,38 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
     // traverse map
     for (auto& [icao, tracked] : trackedAircraft) {
         if (i++ < selectedAircraftIndex) continue;
+        int y = 36;
 
         // Aircraft icon
-        DrawAircraft(backbuffer, SCREEN_CENTRE, 45, tracked, 2.0); // double size
-        int y = 85;
+        DrawAircraft(backbuffer, SCREEN_CENTRE, y, tracked, 2.0); // double size
+        y += 28;
         backbuffer.setTextColor(lgfx::color888(0, 255, 0));
 
         Callsign callsign = tracked.state.callsign;
         backbuffer.drawCenterString(callsign.string(), SCREEN_CENTRE, y, font.find(18));
-        y += 25;
+        y += 28;
 
-        constexpr int LINE = 18;
-                
+        constexpr int LINE = 18;         
         backbuffer.drawCenterString(tracked.route, SCREEN_CENTRE, y, font.find(10));
         y += LINE;
-        backbuffer.drawCenterString("ALT " + AircraftAltitude(tracked), SCREEN_CENTRE, y, font.find(10));
+        backbuffer.drawCenterString("ALT " + AircraftAltitude(tracked.state.baroAltitude, true) +
+                                    "  " + (tracked.state.verticalRate >= 0 ? "+":"-") +
+                                    AircraftAltitude(fabs(tracked.state.verticalRate), true) + "/s",
+                                    SCREEN_CENTRE, y, font.find(10));
         y += LINE;
         backbuffer.drawCenterString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y, font.find(10));
         y += LINE;                                                          // BUG: degrees in ISO 8859-1
         backbuffer.drawCenterString("HDG " + String((int)tracked.state.trueTrack) + " deg", SCREEN_CENTRE, y, font.find(10));
         y += LINE;
+        {
+            char buf[19+1];
+            snprintf(buf,sizeof(buf),"%.4f%c %.4f%c", 
+                    fabs(tracked.state.latitude), tracked.state.latitude >= 0 ? 'N':'S',
+                    fabs(tracked.state.longitude), tracked.state.longitude >= 0 ? 'E':'W');
+            buf[sizeof(buf)-1] = '\0';
+            backbuffer.drawCenterString(buf, SCREEN_CENTRE, y, font.find(10));
+            y += LINE;
+        }
         backbuffer.drawCenterString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y, font.find(10));
         y += LINE;
         {
@@ -411,7 +423,7 @@ void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, co
         backbuffer.drawString(AircraftSpeed(tracked), x + 5, y + 5 + lineHeight * line);
         line++;
     }
-    backbuffer.drawString(AircraftAltitude(tracked), x + 5, y + 5 + lineHeight * line);
+    backbuffer.drawString(AircraftAltitude(tracked.state.baroAltitude), x + 5, y + 5 + lineHeight * line);
 }
 
 String AircraftManager::AircraftSpeed(const TrackedAircraft& tracked) const
@@ -429,17 +441,17 @@ String AircraftManager::AircraftSpeed(const TrackedAircraft& tracked) const
     }
 }
 
-String AircraftManager::AircraftAltitude(const TrackedAircraft& tracked) const
+String AircraftManager::AircraftAltitude(const float altitude, bool isStat) const
 {
     int alt;
     if (units == METRIC) {
-        alt = max(0, (int)tracked.state.baroAltitude);
+        alt = (int)roundf(altitude);
         return String(alt) + " m";
-    } else if (units == IMPERIAL) {
-        alt = max(0, (int)(tracked.state.baroAltitude * 3.281f));
+    } else if (units == IMPERIAL || (units == AVIATION && isStat)) {
+        alt = (int)roundf(altitude * 3.281f);
         return String(alt) + " ft";
     } else { // AVIATION
-        alt = max(0, (int)(tracked.state.baroAltitude * 3.281f));
+        alt = max(0, (int)roundf(altitude * 3.281f));
         return "FL" + String(alt / 100);
     }
 }
