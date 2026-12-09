@@ -1,5 +1,5 @@
 <h1 align=center>
-  📡 Micro Radar v2 - Destination Included
+  📡 Micro Radar v2+
 </h1>
 <h6 align=center>
   a tiny open-source flight radar for your desk
@@ -15,14 +15,14 @@
 
 At the core of this project is the ESP32-C3 module with an integrated 240x240 IPS screen. No soldering required. The module does all the heavy lifting.
 
-I used dark grey PLA filament for the print, but any colour will work just fine.
+> The case is 3D printed. Dark grey PLA filament was used for the print, but any colour will work just fine and other types of filament too.
 
-### Tools you'll need
+### Tools needed
 
 - Small screwdriver (for M2 screws)
 > - Soldering iron with adjustable temperature (for setting the threaded inserts)
 
-Set up a clean, organised workspace before you start. You'll be handling small components and epoxy, so a dedicated area helps. Keep a damp cloth nearby for cleaning if needed, and ensure your soldering iron has adequate ventilation.
+Set up a clean, organised workspace before you start. You'll be handling small components, so a dedicated area helps. Ensure your soldering iron has adequate ventilation.
 
 ### Shopping List
 
