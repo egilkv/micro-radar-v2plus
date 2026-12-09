@@ -10,6 +10,7 @@
 // * changed USB contacts BUG: revise
 // * removed recess for bezel in front plate
 // * BUG: recesses for cabinet feet?
+// * support for one knob to operate the button on the module
 //
 
 //import("../stl/Bezel.stl");
@@ -41,6 +42,16 @@ lcd_pdw = 18.0; // contact pad
 lcd_pdd = 39.0;
 pcb_dia = 38.0; // with some margin
 pcb_hgt = 6.3; // includng lcd_hgt
+button_dx = 12;
+button_dy = 9;
+
+// knob on front panel, 0 if disable
+knob_dia = 5.0;
+knob_offset = 6.0; // for aestetics
+
+// internal lever
+lvw = 3.5; 
+lvh = 4.0;
 
 // BUG: USB needs fine tuning
 usbm = 16; // distance between mounting holes
@@ -49,18 +60,24 @@ usby = 4.0+2*tol;
 
 dd = 1*0.01;
 
-
-if (1) translate([0,-15.98,23.32]) rotate([70,0,0]) bezel(); 
-if (1) translate([0,-15.98,23.32]) rotate([70,0,0]) front(); 
-if (1) translate([0,-15.98,23.32]) rotate([70,0,0]) backplate(); 
-
+translate([0,-15.98,23.32]) rotate([70,0,0]) {
+    if (1) bezel(); 
+    if (1) front(); 
+    if (1) backplate(); 
+    if (1) button_pin(); 
+    if (1) lever();
+}
+if (1) knob();
 if (1) difference () {
     case_front();
     case_front(0);
 }
-if (1) difference () {
-    case_rear();
-    case_rear(0);
+if (0) {
+    difference () {
+        case_rear();
+        case_rear(0);
+    }    
+    lever_support();
 }
 
 module rcylinder(r, h) 
@@ -91,11 +108,29 @@ module case_front (w = cwall) {
             }
         }
     }
-    if (w==0) { // make sure the front fits
+    if (w==0) { 
+        // make sure the front fits
         translate([0,-15.98,23.32]) rotate([70,0,0]) 
                 translate([-fx/2, -fy/2, -2]) cube([fx, fy, 2.5]);
+        
+        // hole for knob
+        if (knob_dia > 0.0) 
+          translate([-button_dx-knob_offset, -30.0, -cwall-0.3]) 
+            cylinder(d = knob_dia+2*tol, h  = 5, $fn = 60);
     }
 }
+
+module knob() {   
+   color("RED") 
+    if (knob_dia > 0.0) 
+      translate([-button_dx-knob_offset, -30.0, -cwall-0.3-0.5]) {
+          cylinder(d = knob_dia, h = 4.0, $fn = 60);
+          translate([0, 0, 4.0]) scale([1,1,0.2]) sphere(d = knob_dia, $fn = 60);
+          translate([-(knob_dia+2.0)/2, -knob_dia/2, 0]) 
+            cube([knob_dia+2.0, knob_dia+1.0, 0.5]);
+    }
+}
+
 
 module case_rear (w = cwall) {   
   difference () {
@@ -106,7 +141,7 @@ module case_rear (w = cwall) {
             // front panel full wall, special case
             translate([0, -25+rdc-(w==0?2*dd:0), 0.1-rdc]) 
                 rotate([70,0,0]) translate([0,0,-rdc]) cube([w+60+w, 50.03+w, 2*rdc]); 
-             // seperator
+             // seperator wall (front/rear case)
             translate([0, -25+rdc, -9.1-w]) 
                 translate([0,-rdc-(w==0?dd:0),0]) cube([w+60+w, 2*rdc, w+9.05]);
             // two rear corners
@@ -117,12 +152,11 @@ module case_rear (w = cwall) {
         }
     }
 
+    // subtract these from full case
     if (w==0)
         usb();
-   }
 
-    // mounting pads
-    if (w==0) {
+        // mounting pads for front plate
         sx = 10;
         sy = 10;
         sd = 5;
@@ -134,6 +168,7 @@ module case_rear (w = cwall) {
         }
     }
   }
+
 }
 
 module front () {   
@@ -211,12 +246,19 @@ color("CYAN")
               translate([dx*bmxy, dy*bmxy, -(5-h2)]) {
                 cylinder(d=M2insert+2*2, h=5, $fn=60); // BUG: height
             }
+            // tube for boot button
+            for (dx = [-1]) translate([dx*button_dx, button_dy, 0]) hull () {
+                for (dy = [-1,1]) translate([0, dy*0.3, 0])
+                    cylinder(d=2.5+2*1.5, h=dd, $fn=30); 
+                translate([0, 0, -(5-h2)]) cylinder(d=2.5+2*1.5, h=dd, $fn=30); 
+            }
         }
         translate([0, 0, -h2-dd]) {
-            // acces to reset and boot buttons
-            for (dx = [-1,1]) hull () {
-                for (dy = [-1,1]) translate([dx*12, 9+dy*0.3, 0]) 
-                cylinder(d=2.5, h=dd+h2+dd, $fn=30); 
+            // access to reset and boot buttons
+            for (dx = [-1,1]) translate([dx*button_dx, button_dy, 0]) hull () {
+                for (dy = [-1,1]) translate([0, dy*0.3, 0])
+                    cylinder(d=2.5, h=dd+h2+dd, $fn=30); 
+                translate([0, 0, -5-dd]) cylinder(d=2.5, h=dd, $fn=30); 
             }
             // clearance for debug contact
             translate([11, -9, 0]) rotate([0,0,45]) 
@@ -242,6 +284,74 @@ color("CYAN")
         }
     }
 }
+
+module button_pin() {
+    h1 = pcb_hgt-lcd_hgt; 
+    h2 = 1.5;
+color("GREEN") 
+    translate ([0, 0, -2-h1-h2]) {
+        // pin for boot button
+        for (dx = [-1]) translate([dx*button_dx, button_dy, 0]) hull () {
+            for (dy = [-1,1]) translate([0, dy*0.3, 0])
+                cylinder(d=2.5-2*tol, h=h2, $fn=30); 
+            translate([0, 0, -(5-h2)-1.0]) { // 1.0 is extra length
+                sphere(d=2.5-2*tol, $fn=30); 
+                // cylinder(d=2.5-2*tol, h=dd, $fn=30); 
+            }
+        }
+    }
+}
+
+module lever() {
+    h1 = pcb_hgt-lcd_hgt; 
+    h2 = 1.5;
+
+    ll1 = 37;
+    ll2 = 23;
+color("GREEN") 
+    difference () {
+        translate ([-button_dx-lvw/2, button_dy-ll1+lvw-1, -2-h1-h2-5-(2.5/2-2*tol)-lvh+0.35]) {
+            translate([0,0,0]) cube([lvw, ll1, lvh]);
+            translate([-knob_offset,lvw,0]) rotate([180-70,0,0]) hull() {
+                translate([0,1.5,0]) cube([lvw, ll2, dd]);
+                translate([0,1.5+1,lvh]) cube([lvw, ll2-lvh-2, dd]);
+            }
+            // axle
+            translate([lvw,1.0,2.2]) rotate([0,-90,0]) cylinder(d=1.5*lvh, h=lvw+knob_offset, $fn=30);
+        }
+        rotate([-70,0,0]) translate([0,15.98,-23.32]) lever_axle(tol);
+    }
+}
+
+    // deBUG:
+if (1) lever_support(); 
+    
+// support for lever
+module lever_support() {
+    sw = 2.5;
+    difference () {
+        for (dx = [-1, 1]) 
+          translate([-button_dx + dx*(lvw/2+tol+sw/2) - (dx<0?knob_offset:0) - sw/2, -12, -10]) {
+            cube([sw, 6, 7]);
+        }
+        lever_axle(tol);
+    } 
+}
+    // deBUG:
+if (1) lever_axle(); 
+// axle for lever
+module lever_axle(tol = 0) {
+    sw = 2.5;
+    da = 1.5;
+
+      translate([-button_dx-knob_offset - lvw/2 - sw - tol - 1, -10, -5]) {
+        rotate([0,90,0]) {
+            cylinder(d=da+2*tol, h=10+knob_offset, $fn=30);
+            translate([0,0,10+knob_offset-dd]) cylinder(d=da+2.0, h=0.8, $fn=30);
+        }
+    } 
+}
+
 
 module bezel () {
 color("RED") 
