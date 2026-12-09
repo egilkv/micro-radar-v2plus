@@ -41,7 +41,7 @@ private:
     };
 
     ScreenMode currentScreen = SCREEN_RADAR;
-    int selectedAircraftIndex = 0;
+    AircraftList Shown; // list of aircraft showing and already shown
 
     const float ZOOM_INC = 0.05;
     const float ZOOM_MAX = 3.0;

@@ -127,7 +127,8 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
         lgfx::color888(0, 200, 0));
 
     if (trackedAircraft.empty()) {
-        if (selectedAircraftIndex > 0) {
+        if (!Shown.IsEmpty()) {
+            Shown.Clear();
             currentScreen = SCREEN_RADAR;
         } else {
             backbuffer.setTextColor(lgfx::color888(0, 255, 0));
@@ -136,57 +137,62 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
         return;
     }
 
-    int i = 0; 
-    // traverse map
-    for (auto& [icao, tracked] : trackedAircraft) {
-        if (i++ < selectedAircraftIndex) continue;
-        int y = 36;
+    for (;;) {
+        long candidate = -1;
+        // traverse map
+        for (auto& [icao, tracked] : trackedAircraft) {
+            if (!Shown.IsCurrent(icao)) {
+                if (!Shown.Contains(icao) && candidate < 0) candidate = icao;
+                continue;
+            }
+            int y = 36;
 
-        // Aircraft icon
-        DrawAircraft(backbuffer, SCREEN_CENTRE, y, tracked, 2.0); // double size
-        y += 28;
-        backbuffer.setTextColor(lgfx::color888(0, 255, 0));
+            // Aircraft icon
+            DrawAircraft(backbuffer, SCREEN_CENTRE, y, tracked, 2.0); // double size
+            y += 28;
+            backbuffer.setTextColor(lgfx::color888(0, 255, 0));
 
-        Callsign callsign = tracked.state.callsign;
-        backbuffer.drawCenterString(callsign.string(), SCREEN_CENTRE, y, font.find(18));
-        y += 28;
+            Callsign callsign = tracked.state.callsign;
+            backbuffer.drawCenterString(callsign.string(), SCREEN_CENTRE, y, font.find(18));
+            y += 28;
 
-        constexpr int LINE = 18;         
-        backbuffer.drawCenterString(tracked.route, SCREEN_CENTRE, y, font.find(10));
-        y += LINE;
-        backbuffer.drawCenterString("ALT " + AircraftAltitude(tracked.state.baroAltitude, true) +
-                                    "  " + (tracked.state.verticalRate >= 0 ? "+":"-") +
-                                    AircraftAltitude(fabs(tracked.state.verticalRate), true) + "/s",
-                                    SCREEN_CENTRE, y, font.find(10));
-        y += LINE;
-        backbuffer.drawCenterString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y, font.find(10));
-        y += LINE;                                                          // BUG: degrees in ISO 8859-1
-        backbuffer.drawCenterString("HDG " + String((int)tracked.state.trueTrack) + " deg", SCREEN_CENTRE, y, font.find(10));
-        y += LINE;
-        {
-            char buf[19+1];
-            snprintf(buf,sizeof(buf),"%.4f%c %.4f%c", 
-                    fabs(tracked.state.latitude), tracked.state.latitude >= 0 ? 'N':'S',
-                    fabs(tracked.state.longitude), tracked.state.longitude >= 0 ? 'E':'W');
-            buf[sizeof(buf)-1] = '\0';
-            backbuffer.drawCenterString(buf, SCREEN_CENTRE, y, font.find(10));
+            constexpr int LINE = 18;         
+            backbuffer.drawCenterString(tracked.route, SCREEN_CENTRE, y, font.find(10));
             y += LINE;
+            backbuffer.drawCenterString("ALT " + AircraftAltitude(tracked.state.baroAltitude, true) +
+                                        "  " + (tracked.state.verticalRate >= 0 ? "+":"-") +
+                                        AircraftAltitude(fabs(tracked.state.verticalRate), true) + "/s",
+                                        SCREEN_CENTRE, y, font.find(10));
+            y += LINE;
+            backbuffer.drawCenterString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y, font.find(10));
+            y += LINE;                                                          // BUG: degrees in ISO 8859-1
+            backbuffer.drawCenterString("HDG " + String((int)tracked.state.trueTrack) + " deg", SCREEN_CENTRE, y, font.find(10));
+            y += LINE;
+            {
+                char buf[19+1];
+                snprintf(buf,sizeof(buf),"%.4f%c %.4f%c", 
+                        fabs(tracked.state.latitude), tracked.state.latitude >= 0 ? 'N':'S',
+                        fabs(tracked.state.longitude), tracked.state.longitude >= 0 ? 'E':'W');
+                buf[sizeof(buf)-1] = '\0';
+                backbuffer.drawCenterString(buf, SCREEN_CENTRE, y, font.find(10));
+                y += LINE;
+            }
+            backbuffer.drawCenterString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y, font.find(10));
+            y += LINE;
+            {
+                char buf[4+1];
+                snprintf(buf,sizeof(buf),"%04d", tracked.state.squawk);
+                buf[sizeof(buf)-1] = '\0';
+                backbuffer.drawCenterString("SQUAWK " + String(buf), SCREEN_CENTRE, y, font.find(10));
+            }
+            y += LINE;
+            return;         // display only one airplane
         }
-        backbuffer.drawCenterString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y, font.find(10));
-        y += LINE;
-        {
-            char buf[4+1];
-            snprintf(buf,sizeof(buf),"%04d", tracked.state.squawk);
-            buf[sizeof(buf)-1] = '\0';
-            backbuffer.drawCenterString("SQUAWK " + String(buf), SCREEN_CENTRE, y, font.find(10));
-        }
-        y += LINE;
-
-
-
-        return;         // display only one airplane
+        if (candidate < 0) break;
+        Shown.Set(candidate);
     }
-    // reached end of list
+    // reached end of list, no more candidates to show
+    Shown.Clear();
     currentScreen = SCREEN_RADAR;
 }
 
@@ -194,11 +200,25 @@ void AircraftManager::ButtonClick(int islong)
 {
     switch (currentScreen) {
     case SCREEN_DETAILS:
-        if (islong == 1) currentScreen = SCREEN_RADAR;
-        else if (islong == 0) ++selectedAircraftIndex;
+        switch (islong) { 
+        case 0: // short
+            Shown.Next();
+            break;
+        case 1:
+            Shown.Clear();
+            currentScreen = SCREEN_RADAR;
+            break;
+        }
         break;
     case SCREEN_RADAR_ZOOM:
-        if (islong == 2) {
+        switch (islong) {
+        case 0:
+            currentScreen = SCREEN_RADAR;
+            break;
+        case 1:
+            stepZoom = -stepZoom; // switch direction
+            break;
+        case 2:
             currentZoom += stepZoom;
             if (currentZoom >= ZOOM_MAX) {
                 currentZoom = ZOOM_MAX;
@@ -206,20 +226,21 @@ void AircraftManager::ButtonClick(int islong)
                 currentZoom = ZOOM_MIN;
                 currentScreen = SCREEN_RADAR;
             }
-        } else if (islong == 1) {
-            stepZoom = -stepZoom; // switch direction
-        } else {
-            currentScreen = SCREEN_RADAR;
+            break;
         }
         break;
     default: // SCREEN_RADAR
-        if (islong == 1) {
+        switch (islong) {
+        case 0:
+            currentScreen = SCREEN_DETAILS;
+            Shown.Clear();
+            break;
+        case 1:
             currentScreen = SCREEN_RADAR_ZOOM;
             currentZoom = ZOOM_MIN;
             stepZoom = ZOOM_INC;
-        } else if (islong == 0) {
-            currentScreen = SCREEN_DETAILS;
-            selectedAircraftIndex = 0;
+            break;
+
         }
         break;
     }
