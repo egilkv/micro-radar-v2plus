@@ -26,11 +26,13 @@ glass_hgt = 1.0;
 M2 = 2.0+2*tol;
 M2insert = 3.1;
 M2head = 4.0;
+
 cwall = 2.5; // case wall
 bmxy = 14.37; // bezel mounting screws
 fmxy = 5; // front mounting screws from edge
 fx = 60; // front size
 fy = 50;
+pad_dia = 6.0;
 
 rdc = 0.8; // case corner radius
 rfr = 2.0; // radius front lip
@@ -72,7 +74,7 @@ if (1) difference () {
     case_front();
     case_front(0);
 }
-if (0) {
+if (1) {
     difference () {
         case_rear();
         case_rear(0);
@@ -109,6 +111,8 @@ module case_front (w = cwall) {
         }
     }
     if (w==0) { 
+        pads(); 
+        
         // make sure the front fits
         translate([0,-15.98,23.32]) rotate([70,0,0]) 
                 translate([-fx/2, -fy/2, -2]) cube([fx, fy, 2.5]);
@@ -118,6 +122,10 @@ module case_front (w = cwall) {
           translate([-button_dx-knob_offset, -30.0, -cwall-0.3]) 
             cylinder(d = knob_dia+2*tol, h  = 5, $fn = 60);
     }
+}
+
+module pads() {
+    for (dx = [-1, 1]) for (dy = [-1, 1]) translate([dx*fx*0.4, dy*31.8/2-7.5, -11.3]) rotate([180,0,0]) cylinder(d=6+2*tol, h=2.0, $fn=60);
 }
 
 module knob() {   
@@ -154,6 +162,8 @@ module case_rear (w = cwall) {
 
     // subtract these from full case
     if (w==0)
+        pads();
+    
         usb();
 
         // mounting pads for front plate
