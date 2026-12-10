@@ -5,7 +5,9 @@
 void DrawLeadingScanLine(LGFX_Sprite& buf, const int x0, const int y0, const int x1, const int y1)
 {
     // bright leading edge
-    buf.drawLine(x0, y0, x1, y1, lgfx::color888(0, 200, 0));
+    // buf.drawLine(x0, y0, x1, y1, lgfx::color888(0, 200, 0));
+    // antialised, radius 1.0:
+    buf.drawWideLine(x0, y0, x1, y1, 1.0, lgfx::color888(0, 200, 0)); // , lgfx::color888(0, 0, 0));
 }
 
 void DrawScanLines(LGFX_Sprite& buf, const int x0, const int y0, const int x1, const int y1)

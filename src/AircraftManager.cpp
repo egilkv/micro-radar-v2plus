@@ -613,9 +613,9 @@ void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const 
     float speed = tracked.state.velocity; // m/s, 200 is typical for a jet 
     int v0 = 0; // circle radius is 3
     int v1 = 3 + 1 + (speed * 8.0 / 200.0); // typical length is 8 outside circle 
-    backbuffer.drawLine(x + v0*sinA, y - v0*cosA,
-                        x + v1*sinA, y - v1*cosA, lgfx::color888(0, 255, 0));
-}
+    backbuffer.drawWideLine(x + v0*sinA, y - v0*cosA,
+                            x + v1*sinA, y - v1*cosA, 1.0, lgfx::color888(0, 255, 0));
+}   
 
 void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const
 {
