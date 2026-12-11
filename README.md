@@ -164,7 +164,7 @@ Here you can set:
 
 <img width="400" alt="image" src="https://github.com/user-attachments/assets/45e6219c-2672-4197-baad-16ae08180b58" />
 
-If you've made an OpenSky account (which I highly recommend), you can find your credentials under your account settings at opensky-network.org. With authentication, you get 4000 requests per day instead of 400, making the live view much more accurate. Read more about the API [here](https://opensky-network.org).
+If you've made an OpenSky account, you can find your credentials under your account settings at opensky-network.org. With authentication, you get 4000 requests per day instead of 400, making the live view much more accurate. Read more about the API [here](https://opensky-network.org).
 
 This configuration page is accessible anytime the device is connected to WiFi, so you can tweak settings whenever you want.
 
@@ -276,7 +276,7 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 
 > Fork by egilk of [NicholasBM/micro-radar-v2](https://github.com/NicholasBM/micro-radar-v2) introduces:
 > - **Improved case** design with watch glass support and better support for the LCD module. The design is now in **Openscad**.
-> - **Aircraft detail** mode shows additional detail for each aircraft, such as exact altitude and climb rate, ICAO id, swuawk and so on.
+> - **Aircraft detail** mode shows additional detail for each aircraft, such as exact altitude and climb rate, ICAO id, squawk and so on.
 > - **The BOOT button** can switch to an aircraft detail mode (short press) or a screen zoom in mode (long press). Subsequent long presses in zoom mode zoom out or in.
 > - **Background map** - showing coastlines and airports, for instance. (Configurable) Geojson map needs to be made manually for any area.
 > - **Speed vectors** like real displays usually have.

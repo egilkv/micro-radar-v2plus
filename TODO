@@ -1,6 +1,11 @@
-Zoom is not as smooth as it should.
+
+Have a way of resetting WiFi credentials
 
 Aircraft list mode and zoom should have timeout
+
+Display often gets very crowded with overlapping text. 
+Find good way of dealing with this, for instance by checking against
+the screen surface used by other aircraft.
 
 Rationalize length of case screws and inserts.
 
@@ -32,3 +37,23 @@ Show useful message on initial startup
 Does not work with any large maps, runs out of memory in Json parsing
 
 Simplify N/E/S/W
+Zoom could be smoother
+
+Updated list of airlines 3 letter prfix codes, approx 300k:
+    curl -s "https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html" |
+    xidel -s - -e '//table[1]//tr/join(td, ";")' > airlines.csv
+
+Airports can be found in a 2.4 MB file here, it can probably be automatically scanned:
+https://vrs-standing-data.adsb.lol/airports.csv
+
+Review these, are they included in our build?
+Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/Fonts/IPA/lgfx_font_japan.c.o
+Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/Fonts/efont/lgfx_efont_cn.c.o
+Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/Fonts/efont/lgfx_efont_ja.c.o
+Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/Fonts/efont/lgfx_efont_kr.c.o
+Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/Fonts/efont/lgfx_efont_tw.c.o
+Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/utility/lgfx_miniz.c.o
+Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/utility/lgfx_pngle.c.o
+Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/utility/lgfx_qoi.c.o
+Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/utility/lgfx_qrcode.c.o
+Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/utility/lgfx_tjpgd.c.o
