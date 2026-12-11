@@ -46,14 +46,8 @@ Updated list of airlines 3 letter prfix codes, approx 300k:
 Airports can be found in a 2.4 MB file here, it can probably be automatically scanned:
 https://vrs-standing-data.adsb.lol/airports.csv
 
-Review these, are they included in our build?
-Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/Fonts/IPA/lgfx_font_japan.c.o
-Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/Fonts/efont/lgfx_efont_cn.c.o
-Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/Fonts/efont/lgfx_efont_ja.c.o
-Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/Fonts/efont/lgfx_efont_kr.c.o
-Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/Fonts/efont/lgfx_efont_tw.c.o
-Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/utility/lgfx_miniz.c.o
-Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/utility/lgfx_pngle.c.o
-Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/utility/lgfx_qoi.c.o
-Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/utility/lgfx_qrcode.c.o
-Compiling .pio/build/esp32-c3-devkitm-1/lib6c8/LovyanGFX/lgfx/utility/lgfx_tjpgd.c.o
+Review memory usage thus:
+pip install esp-idf-size
+~/.platformio/penv/bin/python -m esp_idf_size --files --target esp32c3 .pio/build/esp32-c3-devkitm-1/firmware.map
+See also:
+https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/tools/idf-size.html
