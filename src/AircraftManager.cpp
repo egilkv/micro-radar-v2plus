@@ -120,12 +120,9 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
     backbuffer.fillScreen(TFT_BLACK);
 
     // Outer circular frame
-    backbuffer.drawCircle(
-        SCREEN_CENTRE,
-        SCREEN_CENTRE,
-        SCREEN_OUTER-1,
-        lgfx::color888(0, 200, 0));
-
+    backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, SCREEN_OUTER-1, lgfx::color888(0, 200, 0));
+    //drawSmoothCircle(&backbuffer, SCREEN_CENTRE, SCREEN_CENTRE, SCREEN_OUTER-1, 1.0, lgfx::color888(0, 200, 0));
+  
     if (trackedAircraft.empty()) {
         if (!Shown.IsEmpty()) {
             Shown.Clear();
@@ -203,8 +200,10 @@ void AircraftManager::ButtonClick(int islong)
     case SCREEN_DETAILS:
         switch (islong) { 
         case 0: // short
-            Shown.Next();
-            break;
+            if (!Shown.IsEmpty()) {
+                Shown.Next();
+                break;
+            } // fall through, there are no aircraft
         case 1:
             Shown.Clear();
             currentScreen = SCREEN_RADAR;
@@ -342,6 +341,8 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
 void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer, float zoom) const
 {
     backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, zoom * SCREEN_OUTER, lgfx::color888(0, 200, 0));
+    //drawSmoothCircle(&backbuffer, SCREEN_CENTRE, SCREEN_CENTRE, zoom * SCREEN_OUTER, 1.0, lgfx::color888(0, 200, 0));
+  
     backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, zoom * (SCREEN_OUTER / 3) * 2, lgfx::color888(0, 64, 0));
     backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, zoom * SCREEN_OUTER / 3, lgfx::color888(0, 32, 0));
     backbuffer.drawPixel(SCREEN_CENTRE, SCREEN_CENTRE, lgfx::color888(0, 150, 0));
@@ -502,7 +503,7 @@ void AircraftManager::DrawAircraft(LGFX_Sprite& backbuffer, int x, int y,
         int r = (int)(5.0f * altFactor * scaleOverride);
         backbuffer.drawCircle(x, y, r, color);
         backbuffer.drawCircle(x, y, r - 1, color);
-    } else if (displayTriangles) {
+    } else if (displayTriangles || scaleOverride != 1.0f) {
         DrawAircraftTriangle(backbuffer, x, y, tracked, color, scaleOverride);
     } else {
         if (SHOW_VELOCITY) backbuffer.drawCircle(x, y, 3*scaleOverride, color);
@@ -611,8 +612,8 @@ void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const 
     auto [sinA, cosA] = ScreenAngle(tracked);
 
     float speed = tracked.state.velocity; // m/s, 200 is typical for a jet 
-    int v0 = 0; // circle radius is 3
-    int v1 = 3 + 1 + (speed * 8.0 / 200.0); // typical length is 8 outside circle 
+    int v0 = 0; // circle radius is 3 BUG: assume aircraft drawn as circles
+    int v1 = 3 + 1 + (speed * 10.0 / 200.0); // typical length is 10 outside circle 
     backbuffer.drawWideLine(x + v0*sinA, y - v0*cosA,
                             x + v1*sinA, y - v1*cosA, 1.0, lgfx::color888(0, 255, 0));
 }   
@@ -665,4 +666,70 @@ float AircraftManager::LonScale() const {
     float cs = cos(radians(origin.second));
     if (cs <= 0.01) cs = 0.01; // safety valve for extreme latitudes
     return cs; 
+}
+
+// BUG: works only for sprites that are RGB332
+// BUG: doesn't really look better
+void AircraftManager::drawSmoothCircle(LGFX_Sprite* spr, float cx, float cy, float r, float thickness, uint32_t color888) const {
+  uint8_t* buf = (uint8_t*)spr->getBuffer();
+  if (!buf) return;
+
+  int32_t w = spr->width();
+  int32_t h = spr->height();
+
+  float half_t = thickness * 0.5f;
+  float r_outer = r + half_t + 1.0f;
+  float r_inner = r - half_t - 1.0f;
+  if (r_inner < 0.0f) r_inner = 0.0f;
+
+  int32_t x0 = std::max<int32_t>(0, floorf(cx - r_outer));
+  int32_t x1 = std::min<int32_t>(w - 1, ceilf(cx + r_outer));
+  int32_t y0 = std::max<int32_t>(0, floorf(cy - r_outer));
+  int32_t y1 = std::min<int32_t>(h - 1, ceilf(cy + r_outer));
+
+  // Extract foreground RGB888 components
+  uint8_t fg_r = (color888 >> 16) & 0xFF;
+  uint8_t fg_g = (color888 >> 8) & 0xFF;
+  uint8_t fg_b = color888 & 0xFF;
+
+  // Pre-pack solid RGB332 byte for fully opaque inner pixels
+  uint8_t fg332 = (fg_r & 0xE0) | ((fg_g >> 3) & 0x1C) | (fg_b >> 6);
+
+  float r_outer_sq = r_outer * r_outer;
+  float r_inner_sq = r_inner * r_inner;
+
+  for (int32_t y = y0; y <= y1; y++) {
+    float dy = y - cy;
+    float dy2 = dy * dy;
+    uint8_t* row = buf + (y * w);
+
+    for (int32_t x = x0; x <= x1; x++) {
+      float dx = x - cx;
+      float d2 = dx * dx + dy2;
+
+      if (d2 > r_outer_sq || d2 < r_inner_sq) continue;
+
+      float dist = fabsf(sqrtf(d2) - r);
+      float alpha = (half_t + 0.5f) - dist;
+      if (alpha <= 0.0f) continue;
+
+      if (alpha >= 1.0f) {
+        row[x] = fg332;
+      } else {
+        // Unpack existing RGB332 byte (3-bit R, 3-bit G, 2-bit B) to 8-bit channels
+        uint8_t bg332 = row[x];
+        uint8_t bg_r = ((bg332 >> 5) & 0x07) * 255 / 7;
+        uint8_t bg_g = ((bg332 >> 2) & 0x07) * 255 / 7;
+        uint8_t bg_b = (bg332 & 0x03) * 255 / 3;
+
+        // Blend in 8-bit space
+        uint8_t out_r = bg_r + (fg_r - bg_r) * alpha;
+        uint8_t out_g = bg_g + (fg_g - bg_g) * alpha;
+        uint8_t out_b = bg_b + (fg_b - bg_b) * alpha;
+
+        // Repack back into RGB332
+        row[x] = (out_r & 0xE0) | ((out_g >> 3) & 0x1C) | (out_b >> 6);
+      }
+    }
+  }
 }

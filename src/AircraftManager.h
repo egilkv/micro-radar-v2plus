@@ -74,6 +74,8 @@ private:
     String AircraftAltitude(const float altitude, bool isStat = false) const;
     float LonScale() const;
 
+    void drawSmoothCircle(LGFX_Sprite* spr, float cx, float cy, float r, float thickness, uint32_t color) const;
+
 public:
     AircraftManager(ConfigurationWebServer& config, NetworkTask& networkTask, FontManager& fm, LGFX& tftGfx)
                   : configServer(config), network(networkTask), font(fm), tft(tftGfx)

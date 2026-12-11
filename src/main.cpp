@@ -46,14 +46,13 @@ void setup()
   pinMode(3, OUTPUT); // BUG: what is this pin for?
   digitalWrite(3, HIGH);
 
-  backbuffer.setColorDepth(8);
+  backbuffer.setColorDepth(8); // NOTE: LCD itself is 16, i.e. RGB565 but we run out of memory 16 for the sprite
   backbuffer.createSprite(SCREEN_SIZE, SCREEN_SIZE);
 
   // establish WiFi connection
   tft.fillScreen(lgfx::color888(0, 0, 0));
   tft.setTextColor(lgfx::color888(0, 255, 0));
   tft.drawCentreString("Connecting to WiFi...", SCREEN_SIZE / 2, SCREEN_SIZE / 2, fontManager.find(12));
-
   WiFiManagerHelpers::ConfigureWiFiManager(wm, tft);
   wm.autoConnect(WiFiManagerHelpers::WiFiManagerName);
 
@@ -63,6 +62,8 @@ void setup()
   tft.drawCentreString("http://" DNS_MICRORADAR ".local/", SCREEN_SIZE / 2, SCREEN_SIZE / 2 - 10, fontManager.find(12));
   tft.drawCentreString(WiFi.localIP().toString(), SCREEN_SIZE / 2, SCREEN_SIZE / 2 + 10, fontManager.find(18));
   welcomeSplash = millis();
+
+  Serial.printf("LCD=%d sprite=%d\n", tft.getColorDepth(), backbuffer.getColorDepth());
 
   // sync time via NTP — estimate timezone from longitude
   double cfgLon = configServer.GetStoredString("longitude").toDouble();
