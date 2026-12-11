@@ -194,31 +194,35 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
     currentScreen = SCREEN_RADAR;
 }
 
-void AircraftManager::ButtonClick(int islong)
+bool AircraftManager::KeyClick(enum key k)
 {
     switch (currentScreen) {
     case SCREEN_DETAILS:
-        switch (islong) { 
-        case 0: // short
+        switch (k) { 
+        case KEY_HIT:
             if (!Shown.IsEmpty()) {
                 Shown.Next();
-                break;
+                return true;
             } // fall through, there are no aircraft
-        case 1:
+        case KEY_LONG:
             Shown.Clear();
             currentScreen = SCREEN_RADAR;
+            return true;
+        case KEY_SHORT:
+        case KEY_HELD:  
             break;
         }
         break;
+
     case SCREEN_RADAR_ZOOM:
-        switch (islong) {
-        case 0:
+        switch (k) {
+        case KEY_SHORT:
             currentScreen = SCREEN_RADAR;
             break;
-        case 1:
+        case KEY_LONG:
             stepZoom = -stepZoom; // switch direction
             break;
-        case 2:
+        case KEY_HELD:
             currentZoom += stepZoom;
             if (currentZoom >= ZOOM_MAX) {
                 currentZoom = ZOOM_MAX;
@@ -227,23 +231,28 @@ void AircraftManager::ButtonClick(int islong)
                 currentScreen = SCREEN_RADAR;
             }
             break;
+        case KEY_HIT: // ignore
+            break;
         }
         break;
     default: // SCREEN_RADAR
-        switch (islong) {
-        case 0:
+        switch (k) {
+        case KEY_SHORT:
             currentScreen = SCREEN_DETAILS;
             Shown.Clear();
             break;
-        case 1:
+        case KEY_LONG:
             currentScreen = SCREEN_RADAR_ZOOM;
             currentZoom = ZOOM_MIN;
             stepZoom = ZOOM_INC;
             break;
-
+        case KEY_HIT: // ignore            
+        case KEY_HELD: // should not happen    
+            break; 
         }
         break;
     }
+    return false;
 }
 
 bool AircraftManager::CanSweep() const
@@ -670,6 +679,7 @@ float AircraftManager::LonScale() const {
 
 // BUG: works only for sprites that are RGB332
 // BUG: doesn't really look better
+#if 0
 void AircraftManager::drawSmoothCircle(LGFX_Sprite* spr, float cx, float cy, float r, float thickness, uint32_t color888) const {
   uint8_t* buf = (uint8_t*)spr->getBuffer();
   if (!buf) return;
@@ -733,3 +743,4 @@ void AircraftManager::drawSmoothCircle(LGFX_Sprite* spr, float cx, float cy, flo
     }
   }
 }
+#endif

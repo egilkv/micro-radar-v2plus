@@ -7,3 +7,10 @@ typedef std::pair<short, short> ScreenXY;
 typedef unsigned long Timestamp; // milliseconds since boot
 
 #define DEG2KM 111.132 // degrees to km conversion factor
+
+enum key {
+    KEY_SHORT, // release
+    KEY_LONG,  // detected
+    KEY_HELD,  // long key held
+    KEY_HIT    // key pressed
+} ;

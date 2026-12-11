@@ -73,9 +73,9 @@ private:
     String AircraftSpeed(const TrackedAircraft& tracked) const;
     String AircraftAltitude(const float altitude, bool isStat = false) const;
     float LonScale() const;
-
+#if 0
     void drawSmoothCircle(LGFX_Sprite* spr, float cx, float cy, float r, float thickness, uint32_t color) const;
-
+#endif
 public:
     AircraftManager(ConfigurationWebServer& config, NetworkTask& networkTask, FontManager& fm, LGFX& tftGfx)
                   : configServer(config), network(networkTask), font(fm), tft(tftGfx)
@@ -85,7 +85,7 @@ public:
 
     void Initialise();
     void Update();
-    void ButtonClick(int islong);
+    bool KeyClick(enum key k);
     bool CanSweep() const;
     void Draw(LGFX_Sprite& backbuffer, float sweepAngle);
     const Stats& GetStats() const { return stats; }

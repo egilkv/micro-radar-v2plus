@@ -89,29 +89,37 @@ void loop()
   // reboot if heap is critically low (prevents silent crashes from fragmentation)
   // BUG: tune this, and also report somehow
   if (ESP.getFreeHeap() < 30000) {
+      Serial.printf("HEAP reboot\n");
+      delay(100);
       ESP.restart();
   }
 
   Timestamp now = millis();
 
   static Timestamp button1_pressed = 0;
+  static bool button1_ignore = false;
   static bool was_button1 = false;
   bool button1 = (digitalRead(BOOT_BUTTON_PIN) == LOW);
   if (button1) {
-    if (!was_button1) button1_pressed = now;
-    if (button1_pressed != 0 && now - button1_pressed >= 1000) { // long click
-      button1_pressed = 0;
-      Serial.printf("LONG click\n");
-      aircraftManager.ButtonClick(1);
-    } else if (button1_pressed == 0) { // button still held down
-      aircraftManager.ButtonClick(2);
+    if (!was_button1) { // button pressed now
+      button1_pressed = now;
+      button1_ignore = aircraftManager.KeyClick(KEY_HIT);
+    } else if (!button1_ignore) { // button still pressed
+      if (button1_pressed != 0) {
+        if (now - button1_pressed >= 1000) { // long click
+          button1_pressed = 0;
+          Serial.printf("LONG click\n");
+          button1_ignore = aircraftManager.KeyClick(KEY_LONG);
+        }
+      } else { // button still held down
+        button1_ignore = aircraftManager.KeyClick(KEY_HELD);
+      }
     }
-  } else if (was_button1) { // released
-    if (button1_pressed != 0) {
+  } else if (was_button1) { // released now
+    if (!button1_ignore && button1_pressed != 0) {
       Serial.printf("SHORT click\n");
-      aircraftManager.ButtonClick(0); // short click
+      aircraftManager.KeyClick(KEY_SHORT);
     }
-    button1_pressed = 0;
   }
   was_button1 = button1;
 
