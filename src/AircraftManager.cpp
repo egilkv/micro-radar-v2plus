@@ -142,12 +142,12 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
                 if (!Shown.Contains(icao) && candidate < 0) candidate = icao;
                 continue;
             }
-            int y = 36;
+            int y = 31;
             tracked.appeared = true;
 
             // Aircraft icon
             DrawAircraft(backbuffer, SCREEN_CENTRE, y, tracked, 2.0); // double size
-            y += 28;
+            y += 23;
             backbuffer.setTextColor(lgfx::color888(0, 255, 0));
 
             Callsign callsign = tracked.state.callsign;
@@ -164,7 +164,9 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
             y += LINE;
             backbuffer.drawCenterString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y, font.find(10));
             y += LINE;                                                          // BUG: degrees in ISO 8859-1
-            backbuffer.drawCenterString("HDG " + String((int)tracked.state.trueTrack) + " deg", SCREEN_CENTRE, y, font.find(10));
+            backbuffer.drawCenterString("HDG " + String((int)tracked.state.trueTrack) + " deg (" + headingLabel(tracked.state.trueTrack) + ")", SCREEN_CENTRE, y, font.find(10));
+            y += LINE;
+            backbuffer.drawCenterString("DST " + distanceLabel(distanceAircraft(tracked) * DEG2KM), SCREEN_CENTRE, y, font.find(10));
             y += LINE;
             {
                 char buf[19+1];
@@ -396,22 +398,55 @@ void AircraftManager::DrawRadarCircles(LGFX_Sprite& backbuffer, float zoom) cons
 
         for (int i = 1; i <= 2; i++) {
             float distKm = fullDistKm * i / 3.0f;
-            String label;
-            if (units == METRIC)
-                label = String((int)distKm) + " km";
-            else if (units == AVIATION)
-                label = String((int)(distKm * 0.5400f)) + " nm";
-            else
-                label = String((int)(distKm * 0.6214f)) + " mi";
-
             int ringR = SCREEN_OUTER * i / 3;
             float lx = 2.0f;
             float ly = (float)ringR;
             float rx = lx * cosA - ly * sinA;
             float ry = lx * sinA + ly * cosA;
-            backbuffer.drawString(label, SCREEN_CENTRE + zoom * rx, SCREEN_CENTRE + zoom * ry - tft.fontHeight());
+            backbuffer.drawString(distanceLabel(distKm), SCREEN_CENTRE + zoom * rx, SCREEN_CENTRE + zoom * ry - tft.fontHeight());
         }
     }
+}
+
+float AircraftManager::distanceAircraft(const TrackedAircraft& tracked) const { // in degrees, from origin
+    LonLat pred = tracked.GetDisplayPosition(); // predicted position
+    float dlon = (origin.first - pred.first) * LonScale();
+    float dlat = origin.second - pred.second;
+    // float dlon = (origin.first - tracked.state.longitude) * LonScale();
+    // float dlat = origin.second - tracked.state.latitude;
+    return sqrtf(dlon*dlon + dlat*dlat);
+}
+
+String AircraftManager::distanceLabel(float distKm) const {
+    char buf[12+1];
+    if (units == METRIC)
+        snprintf(buf,sizeof(buf),"%.1f km", distKm);
+    else if (units == IMPERIAL)
+        snprintf(buf,sizeof(buf),"%.1f mi", distKm * 0.6214f);
+    else
+        snprintf(buf,sizeof(buf),"%.1f nm", distKm * 0.5400f);
+    buf[sizeof(buf)-1] = '\0';
+    return String(buf);
+}
+
+
+const char *AircraftManager::headingLabel(float hdg) const {
+    if (hdg < 22.5 || hdg >= 270+45+22.5)
+        return "N";
+    else if (hdg < 90-22.5)
+        return "NE";
+    else if (hdg < 90+22.5)
+        return "E";
+    else if (hdg < 180-22.5)
+        return "SE";
+    else if (hdg < 180+22.5)
+        return "S";
+    else if (hdg < 270-22.5)
+        return "SW";
+    else if (hdg < 270+22.5)
+        return "W";
+    else 
+        return "NW";
 }
 
 ScreenXY AircraftManager::ProjectCoordinateToScreen(LonLat pred, float zoom) const
