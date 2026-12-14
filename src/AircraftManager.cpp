@@ -444,26 +444,41 @@ ScreenXY AircraftManager::ProjectCoordinateToScreen(LonLat pred, float zoom) con
 void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, 
                     const TrackedAircraft& tracked, bool more) const
 {
-    const int lineHeight = tft.fontHeight() + 1;
     Callsign callsign(tracked.state.callsign.get());
-    if (callsign.isempty()) callsign.set(tracked.state.icao24.string());
-
-    backbuffer.setTextSize(1);
+    if (callsign.isempty()) callsign.set(tracked.state.icao24.string()); // show ICAO instead of n/a
+    int dx = 5, dy = 5;
+    auto tdat = backbuffer.getTextDatum();
+    int lineHeight = tft.fontHeight() + 1;
     backbuffer.setTextColor(lgfx::color888(0, 200, 0));
-    backbuffer.drawString(callsign.get(), x + 5, y + 5);
-    if (!more) return;
+    if (tracked.state.trueTrack <= 180) { // clockwise from north
+        backbuffer.setTextDatum(textdatum_t::middle_right); 
+        dx = -dx;
+        if (tracked.state.trueTrack > 90) dy = -dy;
+    } else {
+        backbuffer.setTextDatum(textdatum_t::middle_left);
+        if (tracked.state.trueTrack <= 270) dy = -dy;
+    }
+    x += dx;
+    y += dy;
+    if (dy < 0) lineHeight = -lineHeight;
+    backbuffer.setTextSize(1);
 
-    backbuffer.setTextColor(lgfx::color888(0, 128, 0));
-    int line = 1;
-    if (tracked.fetched != 0 && tracked.route.length() > 0) {
-        backbuffer.drawString(tracked.route, x + 5, y + 5 + lineHeight * line);
-        line++;
+    backbuffer.drawString(callsign.get(), x, y);
+    if (more) {
+
+        backbuffer.setTextColor(lgfx::color888(0, 128, 0));
+        y += lineHeight;
+        if (tracked.fetched != 0 && tracked.route.length() > 0) {
+            backbuffer.drawString(tracked.route, x, y);
+            y += lineHeight;
+        }
+        if (!SHOW_VELOCITY) {
+            backbuffer.drawString(AircraftSpeed(tracked), x, y);
+            y += lineHeight;
+        }
+        backbuffer.drawString(AircraftAltitude(tracked.state.baroAltitude), x, y);
     }
-    if (!SHOW_VELOCITY) {
-        backbuffer.drawString(AircraftSpeed(tracked), x + 5, y + 5 + lineHeight * line);
-        line++;
-    }
-    backbuffer.drawString(AircraftAltitude(tracked.state.baroAltitude), x + 5, y + 5 + lineHeight * line);
+    backbuffer.setTextDatum(tdat); 
 }
 
 String AircraftManager::AircraftSpeed(const TrackedAircraft& tracked) const
