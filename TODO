@@ -1,5 +1,6 @@
 
-Have a way of resetting WiFi credentials
+
+Add colour coding for altitude, do not display FL. Remove the collision thingy.
 
 Aircraft list mode and zoom should have timeout
 
@@ -38,6 +39,8 @@ Does not work with any large maps, runs out of memory in Json parsing
 
 Simplify N/E/S/W
 Zoom could be smoother
+
+Have a way of resetting WiFi credentials when connected?
 
 Updated list of airlines 3 letter prfix codes, approx 300k:
     curl -s "https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html" |

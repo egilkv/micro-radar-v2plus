@@ -194,7 +194,7 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
     currentScreen = SCREEN_RADAR;
 }
 
-bool AircraftManager::KeyClick(enum key k)
+void AircraftManager::KeyClick(enum key k)
 {
     switch (currentScreen) {
     case SCREEN_DETAILS:
@@ -202,12 +202,14 @@ bool AircraftManager::KeyClick(enum key k)
         case KEY_HIT:
             if (!Shown.IsEmpty()) {
                 Shown.Next();
-                return true;
+                key_ignore = true;
+                return;
             } // fall through, there are no aircraft
         case KEY_LONG:
             Shown.Clear();
             currentScreen = SCREEN_RADAR;
-            return true;
+            key_ignore = true;
+            return;
         case KEY_SHORT:
         case KEY_HELD:  
             break;
@@ -216,6 +218,9 @@ bool AircraftManager::KeyClick(enum key k)
 
     case SCREEN_RADAR_ZOOM:
         switch (k) {
+        case KEY_HIT: // new keystroke
+            key_ignore = false;
+            break;
         case KEY_SHORT:
             currentScreen = SCREEN_RADAR;
             break;
@@ -231,28 +236,31 @@ bool AircraftManager::KeyClick(enum key k)
                 currentScreen = SCREEN_RADAR;
             }
             break;
-        case KEY_HIT: // ignore
-            break;
         }
         break;
     default: // SCREEN_RADAR
         switch (k) {
+        case KEY_HIT: // new keystroke
+            key_ignore = false;
+            break;
         case KEY_SHORT:
-            currentScreen = SCREEN_DETAILS;
-            Shown.Clear();
+            if (!key_ignore) {
+                currentScreen = SCREEN_DETAILS;
+                Shown.Clear();
+            }
             break;
         case KEY_LONG:
-            currentScreen = SCREEN_RADAR_ZOOM;
-            currentZoom = ZOOM_MIN;
-            stepZoom = ZOOM_INC;
-            break;
-        case KEY_HIT: // ignore            
-        case KEY_HELD: // should not happen    
+            if (!key_ignore) {
+                currentScreen = SCREEN_RADAR_ZOOM;
+                currentZoom = ZOOM_MIN;
+                stepZoom = ZOOM_INC;
+            }
+            break;        
+        case KEY_HELD:    
             break; 
         }
         break;
     }
-    return false;
 }
 
 bool AircraftManager::CanSweep() const

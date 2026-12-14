@@ -97,26 +97,25 @@ void loop()
   Timestamp now = millis();
 
   static Timestamp button1_pressed = 0;
-  static bool button1_ignore = false;
   static bool was_button1 = false;
   bool button1 = (digitalRead(BOOT_BUTTON_PIN) == LOW);
   if (button1) {
     if (!was_button1) { // button pressed now
       button1_pressed = now;
-      button1_ignore = aircraftManager.KeyClick(KEY_HIT);
-    } else if (!button1_ignore) { // button still pressed
+      aircraftManager.KeyClick(KEY_HIT);
+    } else { // button still pressed
       if (button1_pressed != 0) {
         if (now - button1_pressed >= 1000) { // long click
           button1_pressed = 0;
           Serial.printf("LONG click\n");
-          button1_ignore = aircraftManager.KeyClick(KEY_LONG);
+          aircraftManager.KeyClick(KEY_LONG);
         }
       } else { // button still held down
-        button1_ignore = aircraftManager.KeyClick(KEY_HELD);
+        aircraftManager.KeyClick(KEY_HELD);
       }
     }
   } else if (was_button1) { // released now
-    if (!button1_ignore && button1_pressed != 0) {
+    if (button1_pressed != 0) {
       Serial.printf("SHORT click\n");
       aircraftManager.KeyClick(KEY_SHORT);
     }
