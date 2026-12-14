@@ -550,7 +550,7 @@ std::pair<float, float> AircraftManager::ScreenAngle(const TrackedAircraft& trac
 {
     // heading in screen-space direction
     float hdgRad = radians(tracked.state.trueTrack);
-    float screenAngle = atan2(sin(hdgRad) * LonScale(), cos(hdgRad));
+    float screenAngle = atan2(sin(hdgRad), cos(hdgRad));
     screenAngle += radians(screenRotation);
     return { sin(screenAngle), cos(screenAngle) }; // in radians
 }
