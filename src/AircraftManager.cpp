@@ -25,8 +25,8 @@ void AircraftManager::Initialise()
     const String renderTris = configServer.GetStoredString("triangle");
     const String unitsStr = configServer.GetStoredString("units");
     const String altSize = configServer.GetStoredString("altsize");
-    if (!renderText.isEmpty()) displayInfoText = renderText == "true" ? true : false;
-    if (!renderTris.isEmpty()) displayTriangles = renderTris == "true" ? true : false;
+    if (!renderText.isEmpty()) displayInfoText = renderText == "true";
+    if (!renderTris.isEmpty()) displayTriangles = renderTris == "true";
     const String rangeLabels = configServer.GetStoredString("rangelabels");
     const String showMap = configServer.GetStoredString("showmap");
     if (unitsStr == "metric") units = METRIC;
@@ -346,9 +346,7 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
             }
         }
 
-        if (displayInfoText)
-            DrawAircraftInfo(backbuffer, x, y, tracked);
-
+        DrawAircraftInfo(backbuffer, x, y, tracked, displayInfoText);
         DrawAircraft(backbuffer, x, y, tracked);
         DrawVelocity(backbuffer, x, y, tracked);
         DrawSquawkAlert(backbuffer, x, y, tracked);
@@ -443,15 +441,17 @@ ScreenXY AircraftManager::ProjectCoordinateToScreen(LonLat pred, float zoom) con
     return { x, y };
 }
 
-void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const
+void AircraftManager::DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, 
+                    const TrackedAircraft& tracked, bool more) const
 {
     const int lineHeight = tft.fontHeight() + 1;
     Callsign callsign(tracked.state.callsign.get());
-    if (callsign.isempty()) callsign.set("n/a")    ;
+    if (callsign.isempty()) callsign.set(tracked.state.icao24.string());
 
     backbuffer.setTextSize(1);
     backbuffer.setTextColor(lgfx::color888(0, 200, 0));
     backbuffer.drawString(callsign.get(), x + 5, y + 5);
+    if (!more) return;
 
     backbuffer.setTextColor(lgfx::color888(0, 128, 0));
     int line = 1;

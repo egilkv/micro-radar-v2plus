@@ -205,12 +205,12 @@ void ConfigurationWebServer::Initialise() {
         const String openskyClientId = prefs.getString("opensky-id", "");
         String openskySecret = prefs.getString("opensky-secret", "");
         const String scanlineEnabled = prefs.getString("scanline", "true");
-        const String infoTextEnabled = prefs.getString("infotext", "true");
-        const String triangleEnabled = prefs.getString("triangle", "true");
-        const String unitsValue = prefs.getString("units", "imperial");
-        const String altSizeEnabled = prefs.getString("altsize", "true");
-        const String pingEnabled = prefs.getString("ping", "true");
-        const String rangeLabelsEnabled = prefs.getString("rangelabels", "true");
+        const String infoTextEnabled = prefs.getString("infotext", "false");
+        const String triangleEnabled = prefs.getString("triangle", "false");
+        const String unitsValue = prefs.getString("units", "aviation");
+        const String altSizeEnabled = prefs.getString("altsize", "false");
+        const String pingEnabled = prefs.getString("ping", "false");
+        const String rangeLabelsEnabled = prefs.getString("rangelabels", "false");
         const String rotationValue = prefs.getString("rotation", "0");
         const String showMapEnabled = prefs.getString("showmap", "true");
         prefs.end();

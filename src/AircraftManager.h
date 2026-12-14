@@ -43,7 +43,7 @@ private:
     ScreenMode currentScreen = SCREEN_RADAR;
     AircraftList Shown; // list of aircraft showing and already shown
     bool key_ignore = false;
-    
+
     const float ZOOM_INC = 0.05;
     const float ZOOM_MAX = 3.0;
     const float ZOOM_MIN = 1.0;
@@ -64,7 +64,7 @@ private:
     void DrawDetails(LGFX_Sprite &backbuffer); // page showing aircraft details
     void DrawRadarCircles(LGFX_Sprite& backbuffer, float zoom) const;
     ScreenXY ProjectCoordinateToScreen(LonLat pred, float zoom = 1.0) const;
-    void DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const;
+    void DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, bool show) const;
     std::pair<float, float> ScreenAngle(const TrackedAircraft& tracked) const;
     void DrawAircraft(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, float scaleOverride = 1.0f) const;
     void DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, uint32_t color, float scaleOverride = 1.0f) const;
