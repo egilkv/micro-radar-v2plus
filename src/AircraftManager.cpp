@@ -92,7 +92,7 @@ void AircraftManager::Update()
                 } 
             }
 
-            stats.Update(trackedAircraft, now);
+            stats.Update(trackedAircraft, now, origin);
                                                      
             // tick all aircraft for position interpolation
             for (auto& [icao, tracked] : trackedAircraft) {
@@ -166,7 +166,8 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
             y += LINE;                                                          // BUG: degrees in ISO 8859-1
             backbuffer.drawCenterString("HDG " + String((int)tracked.state.trueTrack) + " deg (" + headingLabel(tracked.state.trueTrack) + ")", SCREEN_CENTRE, y, font.find(10));
             y += LINE;
-            backbuffer.drawCenterString("DST " + distanceLabel(distanceAircraft(tracked) * DEG2KM), SCREEN_CENTRE, y, font.find(10));
+            float dst = distanceAircraft(tracked) * DEG2KM;;
+            backbuffer.drawCenterString("DST " + distanceLabel(dst), SCREEN_CENTRE, y, font.find(10));
             y += LINE;
             {
                 char buf[19+1];
@@ -349,8 +350,8 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         }
 
         DrawAircraftInfo(backbuffer, x, y, tracked, displayInfoText);
-        DrawAircraft(backbuffer, x, y, tracked);
-        DrawVelocity(backbuffer, x, y, tracked);
+        uint32_t color = DrawAircraft(backbuffer, x, y, tracked);
+        DrawVelocity(backbuffer, x, y, tracked, color);
         DrawSquawkAlert(backbuffer, x, y, tracked);
     }
 }
@@ -538,10 +539,10 @@ String AircraftManager::AircraftAltitude(const float altitude, bool isStat) cons
         alt = (int)roundf(altitude);
         return String(alt) + " m";
     } else if (units == IMPERIAL || (units == AVIATION && isStat)) {
-        alt = (int)roundf(altitude * 3.281f);
+        alt = (int)roundf(altitude * METER2FEET);
         return String(alt) + " ft";
     } else { // AVIATION
-        alt = max(0, (int)roundf(altitude * 3.281f));
+        alt = max(0, (int)roundf(altitude * METER2FEET));
         return "FL" + String(alt / 100);
     }
 }
@@ -555,12 +556,12 @@ std::pair<float, float> AircraftManager::ScreenAngle(const TrackedAircraft& trac
     return { sin(screenAngle), cos(screenAngle) }; // in radians
 }
 
-void AircraftManager::DrawAircraft(LGFX_Sprite& backbuffer, int x, int y, 
+uint32_t AircraftManager::DrawAircraft(LGFX_Sprite& backbuffer, int x, int y, 
     const TrackedAircraft& tracked, float scaleOverride) const
 {
     uint32_t color = (stats.IsMilitary(tracked) && !stats.IsHelicopter(tracked))
-                    ? lgfx::color888(0, 100, 255)
-                    : GetProximityColor(tracked);
+                    ? lgfx::color888(0, 100, 255) // blue for military
+                    : GetAltitudeColor(tracked);
     if (tracked.state.category == 7 || stats.IsHelicopter(tracked)) {
         float altFactor = 1.0f;
         if (useAltitudeScaling) {
@@ -573,9 +574,11 @@ void AircraftManager::DrawAircraft(LGFX_Sprite& backbuffer, int x, int y,
     } else if (displayTriangles || scaleOverride != 1.0f) {
         DrawAircraftTriangle(backbuffer, x, y, tracked, color, scaleOverride);
     } else {
-        if (SHOW_VELOCITY) backbuffer.drawCircle(x, y, 3*scaleOverride, color);
-        else backbuffer.fillCircle(x, y, 3*scaleOverride, color);
+        // if (SHOW_VELOCITY) backbuffer.drawCircle(x, y, 3*scaleOverride, color);
+        // else 
+        backbuffer.fillSmoothCircle(x, y, 3*scaleOverride, color);
     }
+    return color;
 }
 
 void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y, 
@@ -674,7 +677,8 @@ void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y
 #endif
 }
 
-void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const
+void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, 
+                                   const TrackedAircraft& tracked, uint32_t color) const
 {
     auto [sinA, cosA] = ScreenAngle(tracked);
 
@@ -682,7 +686,7 @@ void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const 
     int v0 = 0; // circle radius is 3 BUG: assume aircraft drawn as circles
     int v1 = 3 + 1 + (speed * 10.0 / 200.0); // typical length is 10 outside circle 
     backbuffer.drawWideLine(x + v0*sinA, y - v0*cosA,
-                            x + v1*sinA, y - v1*cosA, 1.0, lgfx::color888(0, 255, 0));
+                            x + v1*sinA, y - v1*cosA, 1.0, color);
 }   
 
 void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const
@@ -701,31 +705,33 @@ void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, con
         if (tracked.state.squawk == 7500) label = "HIJACK";
 
         backbuffer.setTextSize(1);
-        backbuffer.setTextColor(lgfx::color888(255, 0, 0));
+        backbuffer.setTextColor(lgfx::color888(R7, 0, 0));
         backbuffer.drawString(label, x - 12, y - 16);
     }
 }
 
-uint32_t AircraftManager::GetProximityColor(const TrackedAircraft& tracked) const
+uint32_t AircraftManager::GetAltitudeColor(const TrackedAircraft& tracked) const
 {
-    constexpr float CLOSE_THRESHOLD = 2000.0f;   // 2km — red
-    constexpr float MEDIUM_THRESHOLD = 5000.0f;  // 5km — yellow
+    const float ft = tracked.state.baroAltitude * METER2FEET;
+    const float d = 100;
 
-    float minDist = 999999.0f;
-
-    for (const auto& [icao, other] : trackedAircraft) {
-        if (other.state.icao24.get() == tracked.state.icao24.get()) continue;
-        if (other.state.onGround) continue;
-
-        float dist = stats.DistanceBetweenAircraft(tracked, other);
-        if (dist < minDist) minDist = dist;
-    }
-
-    if (minDist < CLOSE_THRESHOLD)
-        return lgfx::color888(255, 0, 0);      // red
-    if (minDist < MEDIUM_THRESHOLD)
-        return lgfx::color888(255, 200, 0);    // yellow/amber
-    return lgfx::color888(0, 255, 0);          // green (default)
+    // approx same colours as adsbexchange.com
+    if (ft < 1000+d)
+        return lgfx::color888(R7, G3, 0);    // yellow/amber
+    else if (ft < 2500+d)
+        return lgfx::color888(R7, G5, 0);  
+    else if (ft < 5000+d)
+        return lgfx::color888(R7, G7, 0);      // yellow
+    else if (ft < 7500+d)
+        return lgfx::color888(R5, G7, 0);   
+    else if (ft < 10000+d)
+        return lgfx::color888(R3, G7, 0);  
+    else if (ft < 15000+d)
+        return lgfx::color888(0, G7, 0);      // green
+    else if (ft < 20000+d)
+        return lgfx::color888(0, G7, B2);   
+    else
+        return lgfx::color888(0, G7, B4);    // blueish green
 }
 
 float AircraftManager::LonScale() const {

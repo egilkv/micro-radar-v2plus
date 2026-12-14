@@ -6,7 +6,8 @@ typedef std::pair<float, float> LonLat;
 typedef std::pair<short, short> ScreenXY;
 typedef unsigned long Timestamp; // milliseconds since boot
 
-#define DEG2KM 111.132 // degrees to km conversion factor
+#define DEG2KM 111.132f // degrees to km conversion factor
+#define METER2FEET 3.281f
 
 enum key {
     KEY_SHORT, // release

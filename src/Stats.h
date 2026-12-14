@@ -14,8 +14,7 @@ private:
     Callsign lastEmergencyCallsign;
     long lastEmergencySquawk = -1;
     float closestProximity = 999999.0f;
-    String closestPair1;
-    String closestPair2;
+    String closestOne;
     int peakPlanes = 0;
     Timestamp peakTime = 0;
     Timestamp rebootTime;
@@ -29,8 +28,8 @@ public:
     }
     String Get(const String& var) const;
     String Time2str(Timestamp stamp) const;
-    void Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned long now);
-    float DistanceBetweenAircraft(const TrackedAircraft& a, const TrackedAircraft& b) const;
+    void Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned long now, LonLat origin);
+    float DistanceFromOrigin(const TrackedAircraft& a, const LonLat origin) const;
     bool IsMilitary(const TrackedAircraft& tracked) const;
     bool IsHelicopter(const TrackedAircraft& tracked) const;
 };

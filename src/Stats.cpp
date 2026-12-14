@@ -13,7 +13,7 @@ String Stats::Get(const String& var) const {
     if (var == "STAT_LAST_EMER")   return !lastEmergencyCallsign.isempty() ? ("(last: " + String(lastEmergencyCallsign.get()) + " sqwk " + String(lastEmergencySquawk) + ")") : "";
     if (var == "STAT_CLOSEST") {
         if (closestProximity > 900000.0f) return "none yet";
-        return closestPair1 + " / " + closestPair2 + " (" + String((int)closestProximity) + "m)";
+        return closestOne + " (" + String((int)closestProximity) + " m)";
     }
     return "";
 }
@@ -33,7 +33,7 @@ String Stats::Time2str(Timestamp stamp) const {
 
 }
 
-void Stats::Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned long now)
+void Stats::Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned long now, LonLat origin)
 {
     // update stats
     int airborneCount = 0;
@@ -67,26 +67,23 @@ void Stats::Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned lo
     // check closest proximity
     for (auto& [icao1, t1] : trackedAircraft) {
         if (t1.state.onGround) continue;
-        for (auto& [icao2, t2] : trackedAircraft) {
-            if (icao1 >= icao2 || t2.state.onGround) continue;
-            float dist = DistanceBetweenAircraft(t1, t2);
-            if (dist < closestProximity) {
-                closestProximity = dist;
-                closestPair1 = t1.state.callsign.isempty() ? String(icao1, HEX) : t1.state.callsign.string();
-                closestPair2 = t2.state.callsign.isempty() ? String(icao2, HEX) : t2.state.callsign.string();
-            }
+        float dist = DistanceFromOrigin(t1, origin);
+        if (dist < closestProximity) {
+            closestProximity = dist;
+            closestOne = t1.state.callsign.isempty() ? String(icao1, HEX) : t1.state.callsign.string();
         }
     }
 }   
 
-float Stats::DistanceBetweenAircraft(const TrackedAircraft& a, const TrackedAircraft& b) const
+// return distance from origin in meters
+float Stats::DistanceFromOrigin(const TrackedAircraft& a, LonLat origin) const
 {
     LonLat posA = a.GetDisplayPosition();
-    LonLat posB = b.GetDisplayPosition();
 
-    const float dLat = (posB.second - posA.second) * DEG2KM * 1000.0; // convert to meters
-    const float dLon = (posB.first - posA.first) * DEG2KM * 1000.0 * cos(radians(posA.second  + posB.second) / 2);
-    const float dAlt = a.state.baroAltitude - b.state.baroAltitude;
+    const float dLat = (origin.second - posA.second) * DEG2KM * 1000.0; // convert to meters
+    const float dLon = (origin.first - posA.first) * DEG2KM * 1000.0 * cos(radians(posA.second + origin.second) / 2);
+    const float dAlt = a.state.baroAltitude;
+    // BUG: assume origin altitude is zero
 
     return sqrt(dLat * dLat + dLon * dLon + dAlt * dAlt);
 }

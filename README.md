@@ -279,6 +279,7 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 > - **Aircraft detail** mode shows additional detail for each aircraft, such as exact altitude and climb rate, ICAO id, squawk and so on.
 > - **The BOOT button** can switch to an aircraft detail mode (short press) or a screen zoom in mode (long press). Subsequent long presses in zoom mode zoom out or in.
 > - **Background map** - showing coastlines and airports, for instance. (Configurable) Geojson map needs to be made manually for any area.
+> - **Colour according to altitude** - using approx. same colour code as adsbexchange.com
 > - **Speed vectors** like real displays usually have.
 > - **Path indication** in blue shows path traversed by each aircraft.
 > - **Sweep reveal**, i.e. new targets appear only when sweep (if enabled) reaches it. Creates a more realistic sweep effect.
@@ -290,9 +291,9 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 > - Fixed issues with longitude correction.
 > - Units default to Aviation.
 > - Made sweep vector thinner and more "realistic".
+> - Removed proximity detectiom that really did not make much sense since it did not account for altitude separation.
 
 > Nicholas Baron-Morgan did a fork of [AnthonySturdy/micro-radar](https://github.com/AnthonySturdy/micro-radar) with additional features:
-> - **Proximity coloring** — aircraft turn red (<2km) or yellow (<5km) when near each other
 > - **Military detection** — shown in blue via ICAO hex ranges (UK 43C block) and callsign prefixes (RAF, NATO, USAF, etc.)
 > - **Helicopter detection** — rotorcraft shown as circles, identified by ADS-B category or callsign (SYS, HELIMED, SAR, Coastguard)
 > - **Squawk alerts** — flashing red ring + label for emergency codes (7700/7600/7500)

@@ -66,14 +66,14 @@ private:
     ScreenXY ProjectCoordinateToScreen(LonLat pred, float zoom = 1.0) const;
     void DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, bool show) const;
     std::pair<float, float> ScreenAngle(const TrackedAircraft& tracked) const;
-    void DrawAircraft(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, float scaleOverride = 1.0f) const;
+    uint32_t DrawAircraft(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, float scaleOverride = 1.0f) const;
     void DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, uint32_t color, float scaleOverride = 1.0f) const;
     void DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const;
-    void DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const;
+    void DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, uint32_t color) const;
     float distanceAircraft(const TrackedAircraft& tracked) const;
     String distanceLabel(float distKm) const;
     const char *headingLabel(float hdg) const;
-    uint32_t GetProximityColor(const TrackedAircraft& tracked) const;
+    uint32_t GetAltitudeColor(const TrackedAircraft& tracked) const;
     String AircraftSpeed(const TrackedAircraft& tracked) const;
     String AircraftAltitude(const float altitude, bool isStat = false) const;
     float LonScale() const;

@@ -1,6 +1,4 @@
-Show distance from origin in status display maybe even show in that order...
-
-Add colour coding for altitude, do not display FL. Remove the collision thingy.
+Show status display in order of who is nearest...
 
 Aircraft list mode and zoom should have timeout
 
@@ -10,16 +8,15 @@ the screen surface used by other aircraft.
 
 Rationalize length of case screws and inserts.
 
-All green only if radar sweep is enabled
 Get rid of triangle aircraft altogether?
 Circle instead of filled circle?
 Check out altitude sizing
-Sweep line is not drawn properly, there is a double line depending on angle
+Sweep line is not drawn properly, there is a double line depending on angle?
 Map features debug on home page does not work 
 
 Geojson polygon etc is wrong, check https://stevage.github.io/geojson-spec/
 
-Distance between aircraft is rather stupid since 
+mow removed: Distance between aircraft is rather stupid since 
 distance in altitude should be treated differetly from horizontal distance. 
 For example, two aircraft at the same lat/lon but 1000m apart in altitude 
 should not be considered "close" for collision avoidance purposes.
@@ -29,10 +26,6 @@ Possible additional options for button:
 	Switch locations
 	Settings, display IP address, etc
 
-Verify if LCD is RGB332 and adjust color accordingly
-
-Move DrawHelpers.h
-
 Show useful message on initial startup
 
 Does not work with any large maps, runs out of memory in Json parsing
@@ -40,7 +33,7 @@ Does not work with any large maps, runs out of memory in Json parsing
 Simplify N/E/S/W
 Zoom could be smoother
 
-Have a way of resetting WiFi credentials when connected?
+Have a way of resetting WiFi credentials before connected?
 
 Updated list of airlines 3 letter prfix codes, approx 300k:
     curl -s "https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html" |
