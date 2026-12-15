@@ -13,7 +13,8 @@ String Stats::Get(const String& var) const {
     if (var == "STAT_LAST_EMER")   return !lastEmergencyCallsign.isempty() ? ("(last: " + String(lastEmergencyCallsign.get()) + " sqwk " + String(lastEmergencySquawk) + ")") : "";
     if (var == "STAT_CLOSEST") {
         if (closestProximity > 900000.0f) return "none yet";
-        return closestOne + " (" + String((int)closestProximity) + " m)";
+        return closestOne + " (" + String((int)closestProximity) + " m at "
+                                 + Time2str(closestTime) + ")";
     }
     return "";
 }
@@ -71,6 +72,7 @@ void Stats::Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned lo
         if (dist < closestProximity) {
             closestProximity = dist;
             closestOne = t1.state.callsign.isempty() ? String(icao1, HEX) : t1.state.callsign.string();
+            closestTime = now;
         }
     }
 }   

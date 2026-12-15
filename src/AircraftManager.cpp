@@ -576,7 +576,7 @@ uint32_t AircraftManager::DrawAircraft(LGFX_Sprite& backbuffer, int x, int y,
     } else {
         // if (SHOW_VELOCITY) backbuffer.drawCircle(x, y, 3*scaleOverride, color);
         // else 
-        backbuffer.fillSmoothCircle(x, y, 3*scaleOverride, color);
+        backbuffer.fillSmoothCircle(x, y, 2.8*scaleOverride, color);
     }
     return color;
 }
@@ -686,7 +686,7 @@ void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y,
     int v0 = 0; // circle radius is 3 BUG: assume aircraft drawn as circles
     int v1 = 3 + 1 + (speed * 10.0 / 200.0); // typical length is 10 outside circle 
     backbuffer.drawWideLine(x + v0*sinA, y - v0*cosA,
-                            x + v1*sinA, y - v1*cosA, 1.0, color);
+                            x + v1*sinA, y - v1*cosA, 0.8, color);
 }   
 
 void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const

@@ -15,6 +15,7 @@ private:
     long lastEmergencySquawk = -1;
     float closestProximity = 999999.0f;
     String closestOne;
+    Timestamp closestTime = 0;
     int peakPlanes = 0;
     Timestamp peakTime = 0;
     Timestamp rebootTime;
