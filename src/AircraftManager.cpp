@@ -1,5 +1,5 @@
 
-#define SHOW_VELOCITY 1 // show velocity vector instead of speed reading
+#define SHOW_VELOCITY 1 // show velocity vector instead of dislaying speed reading
 #define HAVE_MAP 1 // background map feature
 
 #include "AircraftManager.h"
@@ -143,6 +143,10 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
                 continue;
             }
             int y = 31;
+            if (!tracked.visible) {
+                Shown.Next(); // not within zoomed radius, so skip
+                continue;
+            }
             tracked.appeared = true;
 
             // Aircraft icon
@@ -219,28 +223,6 @@ void AircraftManager::KeyClick(enum key k)
         }
         break;
 
-    case SCREEN_RADAR_ZOOM:
-        switch (k) {
-        case KEY_HIT: // new keystroke
-            key_ignore = false;
-            break;
-        case KEY_SHORT:
-            currentScreen = SCREEN_RADAR;
-            break;
-        case KEY_LONG:
-            stepZoom = -stepZoom; // switch direction
-            break;
-        case KEY_HELD:
-            currentZoom += stepZoom;
-            if (currentZoom >= ZOOM_MAX) {
-                currentZoom = ZOOM_MAX;
-            } else if (currentZoom <= ZOOM_MIN) {
-                currentZoom = ZOOM_MIN;
-                currentScreen = SCREEN_RADAR;
-            }
-            break;
-        }
-        break;
     default: // SCREEN_RADAR
         switch (k) {
         case KEY_HIT: // new keystroke
@@ -253,13 +235,21 @@ void AircraftManager::KeyClick(enum key k)
             }
             break;
         case KEY_LONG:
-            if (!key_ignore) {
-                currentScreen = SCREEN_RADAR_ZOOM;
+            if (key_ignore) break;
+            if (currentZoom <= ZOOM_MIN) {
                 currentZoom = ZOOM_MIN;
-                stepZoom = ZOOM_INC;
+                stepZoom = ZOOM_INC;              
+            } else {
+                stepZoom = -stepZoom; // switch direction
             }
-            break;        
-        case KEY_HELD:    
+            break;      
+        case KEY_HELD:  
+            currentZoom += stepZoom;
+            if (currentZoom >= ZOOM_MAX) {
+                currentZoom = ZOOM_MAX;
+            } else if (currentZoom <= ZOOM_MIN) {
+                currentZoom = ZOOM_MIN;
+            }
             break; 
         }
         break;
@@ -268,7 +258,7 @@ void AircraftManager::KeyClick(enum key k)
 
 bool AircraftManager::CanSweep() const
 {
-    return currentScreen == SCREEN_RADAR || currentScreen == SCREEN_RADAR_ZOOM;
+    return currentScreen == SCREEN_RADAR;
 }
 
 void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
@@ -278,28 +268,27 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         return;
     }
 
-    float zoom = currentScreen == SCREEN_RADAR_ZOOM ? currentZoom : 1.0;
-    DrawRadarCircles(backbuffer, zoom);
+    DrawRadarCircles(backbuffer, currentZoom);
 
 #if HAVE_MAP
     if (displayMap) {
         // draw map below everything else
         map_fc.Draw(backbuffer,
-                    SCREEN_CENTRE, SCREEN_CENTRE, zoom,
+                    SCREEN_CENTRE, SCREEN_CENTRE, currentZoom,
                     lgfx::color888(80, 80, 0)); // brown-ish
     }
 #endif // HAVE_MAP
 
 #if HAVE_HISTORY
     for (auto& [icao, tracked] : trackedAircraft) {
-        if (!tracked.appeared) continue;
+        if (!tracked.appeared || !tracked.visible) continue;
         // show history trail first so it does not appear on top of other info
         int x0;
         int y0;
         for (int i = 0; i < tracked.history.size(); i++) {
             auto& entry = tracked.history[i];
-            int x1 = SCREEN_CENTRE + (float)(entry.hx - SCREEN_CENTRE) * zoom;
-            int y1 = SCREEN_CENTRE + (float)(entry.hy - SCREEN_CENTRE) * zoom;
+            int x1 = SCREEN_CENTRE + (float)(entry.hx - SCREEN_CENTRE) * currentZoom;
+            int y1 = SCREEN_CENTRE + (float)(entry.hy - SCREEN_CENTRE) * currentZoom;
             if (i > 0) {
                 backbuffer.drawLine(x0, y0, x1, y1, lgfx::color888(0, 0, 130)); // dark blue
             }
@@ -314,7 +303,7 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
 
         tracked.Tick();
         LonLat pred = tracked.GetDisplayPosition();
-        ScreenXY screen = ProjectCoordinateToScreen(pred, zoom);
+        ScreenXY screen = ProjectCoordinateToScreen(pred, currentZoom);
         int x = screen.first;
         int y = screen.second;
 
@@ -323,6 +312,13 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         float pdy = y - SCREEN_CENTRE;
         float planeAngle = atan2(pdy, pdx);
         if (planeAngle < 0) planeAngle += 2.0f * PI;
+
+        float pdist = sqrtf(pdx*pdx + pdy*pdy);
+        if (pdist > SCREEN_RADIUS + 3) {
+            tracked.visible = false;
+            continue;
+        }
+        tracked.visible = true;
 
         float angleDiff = (sweepAngle + 0.2) - planeAngle; // in radians
         if (angleDiff < 0) angleDiff += 2.*PI;

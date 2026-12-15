@@ -20,7 +20,8 @@ struct TrackedAircraft {
     String route; // e.g. "LHR-OSL"
     Timestamp fetched;
 
-    bool appeared = false; // false if not yet "discovered" by sweep
+    bool appeared = false; // false if not yet "discovered" by 
+    bool visible = false; // false if not visible on screen
 
     #if HAVE_HISTORY
     typedef struct {

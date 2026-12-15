@@ -16,7 +16,11 @@ Map features debug on home page does not work
 
 Geojson polygon etc is wrong, check https://stevage.github.io/geojson-spec/
 
-mow removed: Distance between aircraft is rather stupid since 
+Postpone fetching routes untill actually needed for display
+
+Squawk can be -1
+
+Now removed: Distance between aircraft is rather stupid since 
 distance in altitude should be treated differetly from horizontal distance. 
 For example, two aircraft at the same lat/lon but 1000m apart in altitude 
 should not be considered "close" for collision avoidance purposes.

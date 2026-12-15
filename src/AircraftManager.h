@@ -36,7 +36,6 @@ private:
     // dealing with screen modes
     enum ScreenMode {
         SCREEN_RADAR,
-        SCREEN_RADAR_ZOOM,
         SCREEN_DETAILS
     };
 
