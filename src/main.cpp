@@ -18,6 +18,7 @@
 #include "Screen.h"
 #include "Font.h"
 
+const int LED_BACKLIGHT_PIN = 3;
 const int SIDE_BUTTON_PIN = 8; // NOTE: requires a strap
 const int BOOT_BUTTON_PIN = 9;
 
@@ -43,10 +44,10 @@ void setup()
   // initialise LGFX + screen
   tft.init();
   tft.invertDisplay(true);
-  pinMode(3, OUTPUT); // BUG: what is this pin for?
-  digitalWrite(3, HIGH);
+  pinMode(LED_BACKLIGHT_PIN, OUTPUT); // turn on LED backlight
+  digitalWrite(LED_BACKLIGHT_PIN, HIGH);
 
-  backbuffer.setColorDepth(8); // NOTE: LCD itself is 16, i.e. RGB565 but we run out of memory 16 for the sprite
+  backbuffer.setColorDepth(8); // NOTE: LCD itself is 16, i.e. RGB565, but we run out of memory 16 for the sprite
   backbuffer.createSprite(SCREEN_SIZE, SCREEN_SIZE);
 
   // establish WiFi connection

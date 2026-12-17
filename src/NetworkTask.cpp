@@ -84,7 +84,7 @@ void NetworkTask::Main(void* param)
             }
         }
 
-        Serial.printf("[NET] OK planes=%d, new=%d, onground=%d disappeared=%d heap=%lu->%lu\n",
+        Serial.printf("[NET] OK planes=%d new=%d onground=%d disappeared=%d heap=%lu->%lu\n",
                            existing+newones, newones, onground, disappeared, freeheap, ESP.getFreeHeap());
 
         // stage results for main loop to pick up 

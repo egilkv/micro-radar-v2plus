@@ -13,6 +13,10 @@ static const char map_geojson[] = {
 };
 #endif
 
+// layout
+const float AC_CIRCLE = 2.8;
+const float AC_VECTOR = 0.8; // width of velocity vector
+
 void AircraftManager::Initialise()
 {
     // get centre point + radius
@@ -572,7 +576,7 @@ uint32_t AircraftManager::DrawAircraft(LGFX_Sprite& backbuffer, int x, int y,
     } else {
         // if (SHOW_VELOCITY) backbuffer.drawCircle(x, y, 3*scaleOverride, color);
         // else 
-        backbuffer.fillSmoothCircle(x, y, 2.8*scaleOverride, color);
+        backbuffer.fillSmoothCircle(x, y, AC_CIRCLE*scaleOverride, color);
     }
     return color;
 }
@@ -679,10 +683,13 @@ void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y,
     auto [sinA, cosA] = ScreenAngle(tracked);
 
     float speed = tracked.state.velocity; // m/s, 200 is typical for a jet 
-    int v0 = 0; // circle radius is 3 BUG: assume aircraft drawn as circles
-    int v1 = 3 + 1 + (speed * 10.0 / 200.0); // typical length is 10 outside circle 
+    // 1.8 is spacing between circle and start of velocity vector
+    float v0 = AC_CIRCLE + 1.8; // BUG: assume aircraft drawn as circles
+    float v1 = AC_CIRCLE + 1.8 + (speed * 10.0 / 200.0); // typical length is 10 outside circle 
     backbuffer.drawWideLine(x + v0*sinA, y - v0*cosA,
-                            x + v1*sinA, y - v1*cosA, 0.8, color);
+                            x + v1*sinA, y - v1*cosA, AC_VECTOR, color);
+    //backbuffer.drawSmoothLine(x + v0*sinA, y - v0*cosA,
+    //                        x + v1*sinA, y - v1*cosA, color);
 }   
 
 void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const

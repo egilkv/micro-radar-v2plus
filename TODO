@@ -1,6 +1,9 @@
+
 Show status display in order of who is nearest...
 
-Aircraft list mode and zoom should have timeout
+Aircraft list mode and zoom should have timeout?
+
+Show military in a way that also shows altitude code. Also, show helicopters as an X?
 
 Display often gets very crowded with overlapping text. 
 Find good way of dealing with this, for instance by checking against
