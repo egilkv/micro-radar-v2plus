@@ -325,4 +325,6 @@ Nicholas Baron-Morgan did a fork of [AnthonySturdy/micro-radar](https://github.c
 
 > The airplane detail mode is from https://github.com/TechTalkies/flight-radar, an alternative fork
 
+> Documentation on the integrated module from the manufacturer: https://spotpear.com/index/product/detail/id/1250.html
+
 > JSON heapless parsing from https://github.com/tharushaudana/esp-idf-heapless-json-stream-parser

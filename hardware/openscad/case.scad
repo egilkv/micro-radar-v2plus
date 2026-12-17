@@ -18,7 +18,7 @@
 //import("../stl/Case and mounting points.stl");
 
 tol = 0.1;
-stol = 0.15; // for screws
+stol = 0.2; // tolerance for screws
 
 // watch glass dimensions. can be domed or flat 
 glass_dia = 34.0;
@@ -26,6 +26,7 @@ glass_hgt = 1.0;
 
 M2 = 2.0+2*stol;
 M2insert = 3.5; // was 3.1. M2 inserts exist as 3.2 and 3.5
+M2thread = 2.0-0.05;
 M2head = 4.0+2*tol;
 
 cwall = 2.5; // case wall
@@ -232,6 +233,11 @@ module front () {
         translate([dx*bmxy, dy*bmxy, -2-dd]) {
             cylinder(d=M2, h=dd+2.5+dd, $fn=60);
         }
+        // backplate screws
+        for (dx = [-1,1]) translate([dx*(lcd_dia/2+3), dx*4.5, -2-1]) {
+            cylinder(d=M2thread, h=dd+2.5+dd, $fn=60);
+        }
+        
         // case screws
         for (dx = [-1,1]) for (dy = [-1,1]) 
         translate([dx*(fx/2-fmxy), dy*(fy/2-fmxy),-2-dd]) {
@@ -253,7 +259,7 @@ module front () {
             union () {
                 translate([0, 0, -h1]) cylinder(d=pcb_dia + 2*2.5, h=h1, $fn=60);
                 // pegs
-                for (r = [-20, 20, 160]) rotate([0, 0, r])
+                for (r = [-20, 30, 160]) rotate([0, 0, r])
                   translate([pcb_dia/2+3/2, 0, -h1-1.0]) {
                     cylinder(d=2, h=h1+1.0, $fn=30);
                     sphere(d=2, $fn=30);
@@ -261,6 +267,10 @@ module front () {
                 // bezel screws
                 for (dx = [-1,1]) for (dy = [-1,1]) 
                   translate([dx*bmxy, dy*bmxy, -h1]) {
+                    cylinder(d=M2+2*1.5, h=h1, $fn=60);
+                }
+                // backplate screws
+                for (dx = [-1,1]) translate([dx*(lcd_dia/2+3), dx*4.5, -h1]) {
                     cylinder(d=M2+2*1.5, h=h1, $fn=60);
                 }
             }
@@ -279,6 +289,10 @@ module front () {
                   translate([dx*bmxy, dy*bmxy, 0]) {
                     cylinder(d=M2, h=dd+h1+dd, $fn=60);
                 }
+                // backplate screws
+                for (dx = [-1,1]) translate([dx*(lcd_dia/2+3), dx*4.5, 0]) {
+                    cylinder(d=M2thread, h=dd+h1+dd, $fn=60);
+                }
             }
         }
     }
@@ -291,10 +305,14 @@ color("CYAN")
     translate ([0, 0, -2-h1]) difference () {
         translate([0, 0, -h2]) {
             cylinder(d=pcb_dia + 2*2.5, h=h2, $fn=60);
-            // for inserts
+            // for bezel screw inserts
             for (dx = [-1,1]) for (dy = [-1,1]) 
               translate([dx*bmxy, dy*bmxy, -(5-h2)]) {
                 cylinder(d=M2insert+2*2, h=5, $fn=60); // BUG: height
+            }
+            // backplate screws
+            for (dx = [-1,1]) translate([dx*(lcd_dia/2+3), dx*4.5, -(2-h2)]) {
+                cylinder(d=M2+2*2, h=2, $fn=60);
             }
             // tube for boot button
             for (dx = [-1]) translate([dx*button_dx, button_dy, 0]) hull () {
@@ -322,7 +340,7 @@ color("CYAN")
             // access to side button
             translate ([-pcb_dia/2-6.5, -3/2, 0]) cube([8, 3, dd+h2+dd]);
             // pegs
-            for (r = [-20, 20, 160]) rotate([0, 0, r])
+            for (r = [-20, 30, 160]) rotate([0, 0, r])
               translate([pcb_dia/2+3/2, 0, 0]) {
                 cylinder(d=2+2*tol, h=dd+h2+dd, $fn=30);
             }
@@ -330,6 +348,10 @@ color("CYAN")
             for (dx = [-1,1]) for (dy = [-1,1]) 
               translate([dx*bmxy, dy*bmxy, -(5-h2)]) {
                 cylinder(d=M2insert, h=dd+5+dd, $fn=60);
+            }
+            // backplate screws
+            for (dx = [-1,1]) translate([dx*(lcd_dia/2+3), dx*4.5, -(5-h2)]) {
+                cylinder(d=M2, h=dd+5+dd, $fn=60);
             }
         }
         // room for lever to operate
@@ -412,7 +434,7 @@ color("RED")
         for (dx = [-1,1]) for (dy = [-1,1]) 
         translate([dx*bmxy,dy*bmxy,-dd]) {
             cylinder(d=M2, h=dd+3.97+dd, $fn=60);
-            translate([0,0,dd+2.5]) cylinder(d=M2head, h=dd+3.97-2.5+dd, $fn=60);
+            translate([0,0,dd+1.5]) cylinder(d=M2head, h=dd+3.97-1.5+dd, $fn=60); // deeper bolt holes
         }
 
     }
