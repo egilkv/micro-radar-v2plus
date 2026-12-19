@@ -365,8 +365,6 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         break;
     }
 
-    DrawRadarCircles(backbuffer, currentZoom);
-
 #if HAVE_MAP
     if (displayMap) {
         // draw map below everything else
@@ -375,6 +373,9 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
                     lgfx::color888(80, 80, 0)); // brown-ish
     }
 #endif // HAVE_MAP
+
+
+    DrawRadarCircles(backbuffer, currentZoom);
 
 #if HAVE_HISTORY
     for (auto& [icao, tracked] : trackedAircraft) {

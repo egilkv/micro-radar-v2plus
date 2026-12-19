@@ -346,6 +346,7 @@ void FeatureCollection::Draw(LGFX_Sprite& tft,
                     int x = f->geometry.data.line_string.points[j].dx * zoom;
                     int y = f->geometry.data.line_string.points[j].dy * zoom;
                     if (startX != POS_SKIP && x != POS_SKIP) {
+                        // NOTE: drawSmoothLine slows down display significantly
                         tft.drawLine(ox+startX, oy+startY, ox+x, oy+y, color);
                     }
                     startX = x;
