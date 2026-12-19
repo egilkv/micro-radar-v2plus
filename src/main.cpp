@@ -18,9 +18,8 @@
 #include "Screen.h"
 #include "Font.h"
 
-const int LED_BACKLIGHT_PIN = 3; // NOTE: only for variant A
-const int DEBUG_PIN = 8; // pad on variant A, blue LED for variant B
-const int BOOT_BUTTON_PIN = 9;
+const int DEBUG_PIN = 8; // GPIO08 pad on variant A, blue LED for variant B
+const int BOOT_BUTTON_PIN = 9; // GPIO09
 
 static Timestamp welcomeSplash;
 
@@ -39,14 +38,13 @@ void setup()
   pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);
   pinMode(DEBUG_PIN, OUTPUT);
   digitalWrite(DEBUG_PIN, LOW); // blue LED on
-  //delay(8*1000); // avoids immediate serial output being cut off - uncomment if needed
+  delay(6*1000); // avoids immediate serial output being cut off - uncomment if needed
   Serial.printf("Begin\n");
 
   // initialise LGFX + screen
   tft.init();
   tft.invertDisplay(true);
-  pinMode(LED_BACKLIGHT_PIN, OUTPUT); // turn on LED backlight for variant A (active high)
-  digitalWrite(LED_BACKLIGHT_PIN, HIGH);
+  tft.setBrightness(255); // LED backlight
 
   backbuffer.setColorDepth(8); // NOTE: LCD itself is 16, i.e. RGB565, but we run out of memory 16 for the sprite
   backbuffer.createSprite(SCREEN_SIZE, SCREEN_SIZE);

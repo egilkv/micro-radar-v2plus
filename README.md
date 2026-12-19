@@ -149,8 +149,8 @@ Connect the display module to the processor board as follows:
 - RST to GPIO1
 <!-- 
   Boot is 9
-  B-LED backlight is GPIO3
-  A-LED is GPIO3??
+  A-backlight is GPIO3
+  B-LED (blue) is GPIO8
   A-Pad is GPIO8 
   TP_INT is GPIO0
   TP-RST is GPIO1
