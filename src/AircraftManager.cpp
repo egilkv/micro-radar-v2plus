@@ -217,13 +217,62 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
     currentScreen = SCREEN_RADAR;
 }
 
-void AircraftManager::DrawClock(LGFX_Sprite &backbuffer)
+void AircraftManager::DrawClock(LGFX_Sprite &backbuffer) const
 {
-    backbuffer.fillScreen(TFT_BLACK);
+#if 0 // digital clock  
     String clock = stats.Time2str(millis());
-    // BUG: we should keep it currect with NTP
-    backbuffer.setTextColor(lgfx::color888(0, G4, 0));
-    backbuffer.drawCenterString(clock, SCREEN_CENTRE, SCREEN_CENTRE-12, Font::find(24));
+    // BUG: we should keep it currect with NTP and mayve show digital time in UTC?
+    backbuffer.setTextColor(lgfx::color888(0, G2, 0));
+    backbuffer.drawCenterString(clock, SCREEN_CENTRE, SCREEN_CENTRE-60, Font::find(24));
+#endif
+
+    float secs = 0;
+    short mday = 0;
+    backbuffer.fillScreen(TFT_BLACK);
+    std::pair<short, short> hm = stats.Time2hms(0, &secs, &mday);
+
+    float secAngle = secs * 360.0f / 60.0f; 
+    float minAngle = hm.second * 360.0f / 60.0f + secAngle / 60.0f; 
+    float hourAngle = (hm.first % 12) * 360.0f / 12.0f + minAngle / 60.0f; 
+
+    // ticks
+    for (int m = 0; m < 60; ++m) {
+        DrawClockHand(backbuffer, m * 360.0f / 60.0f, 
+            m%5 == 0 ? 0.75f : 0.93f, 1.0f, 
+            m%5 == 0 ? 2.0f : 0.7f, lgfx::color888(0, G3, B2)); 
+    }
+
+    // date
+    auto tdat = backbuffer.getTextDatum();
+    backbuffer.setTextColor(lgfx::color888(0, G4, B2));
+    backbuffer.setTextDatum(textdatum_t::middle_right); 
+    backbuffer.fillRect(SCREEN_CENTRE + SCREEN_OUTER * 0.87f - 45 + 5,
+                        SCREEN_CENTRE - 35/2, 
+                        45, 35, lgfx::color888(0, 0, 0)); // lgfx::color888(G1, R1, B1));
+    backbuffer.drawString(String(mday), 
+            SCREEN_CENTRE + SCREEN_OUTER * 0.87f, SCREEN_CENTRE + 2, Font::find(24));
+    backbuffer.setTextDatum(tdat);
+
+    // hands
+    DrawClockHand(backbuffer, hourAngle, -0.20f, 0.64f, 2.5f, lgfx::color888(0, G5, 0));
+    DrawClockHand(backbuffer, minAngle, -0.20f, 0.92f, 2.0f, lgfx::color888(0, G5, 0)); 
+    DrawClockHand(backbuffer, secAngle, 0.0f, 0.92f, 1.0f, lgfx::color888(R7, 0, 0)); 
+
+    backbuffer.fillSmoothCircle(
+      SCREEN_CENTRE,
+      SCREEN_CENTRE,
+      5.0f, lgfx::color888(R7, 0, 0)); 
+}
+
+void AircraftManager::DrawClockHand(LGFX_Sprite &backbuffer, float angle, float start, float end, float width, unsigned long col) const {
+    float sa = sinf(angle * 2.0f*PI/360.0f) * SCREEN_OUTER;
+    float ca = -cosf(angle * 2.0f*PI/360.0f) * SCREEN_OUTER;
+    backbuffer.drawWideLine(
+      SCREEN_CENTRE + (sa * start),
+      SCREEN_CENTRE + (ca * start),
+      SCREEN_CENTRE + (sa * end),
+      SCREEN_CENTRE + (ca * end),
+      width, col); 
 }
 
 void AircraftManager::KeyClick(enum key k)

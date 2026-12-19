@@ -25,13 +25,26 @@ String Stats::Time2str(Timestamp stamp) const {
         strcpy(buf, "n/a");
     } else {
         unsigned long elapsed = millis() - stamp;
-        time_t epoch = time(nullptr) - (elapsed / 1000);
-        struct tm t;
-        localtime_r(&epoch, &t);
-        snprintf(buf, sizeof(buf), "%02d:%02d", t.tm_hour, t.tm_min);
+        std::pair<short, short> hm = Time2hms(elapsed / 1000);
+        snprintf(buf, sizeof(buf), "%02d:%02d", hm.first, hm.second);
     }
     return String(buf);
+}
 
+std::pair<short, short> Stats::Time2hms(unsigned long elapsed_secs, float *secp, short *datep) const {
+#if 1
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    time_t epoch = tv.tv_sec;
+#else
+    time_t epoch = time(nullptr) - elapsed_secs;
+#endif
+    epoch -= elapsed_secs;
+    struct tm t;
+    localtime_r(&epoch, &t);
+    if (secp) *secp = t.tm_sec + 0.000001f * tv.tv_usec;
+    if (datep) *datep = t.tm_mday;
+    return {t.tm_hour, t.tm_min};
 }
 
 void Stats::Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned long now, LonLat origin)

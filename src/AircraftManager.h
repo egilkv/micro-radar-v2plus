@@ -63,7 +63,8 @@ private:
     LGFX& tft;
 
     void DrawDetails(LGFX_Sprite &backbuffer); // page showing aircraft details
-    void DrawClock(LGFX_Sprite &backbuffer);
+    void DrawClockHand(LGFX_Sprite &backbuffer, float angle, float start, float end, float width, unsigned long col) const;
+    void DrawClock(LGFX_Sprite &backbuffer) const;
     void DrawRadarCircles(LGFX_Sprite& backbuffer, float zoom) const;
     ScreenXY ProjectCoordinateToScreen(LonLat pred, float zoom = 1.0) const;
     void DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, bool show) const;

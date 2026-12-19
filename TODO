@@ -1,7 +1,11 @@
 
-Show status display in order of who is nearest...
+Show status display in order of who is nearest... Also display distance
 
-Aircraft list mode and zoom should have timeout?
+Aircraft status mode (and zoom?) should have timeout?
+
+Have a way of showing or quicly switching back to clock when in radar mode.
+
+Possibly do not use swipe reveal mode whe nwaking up from timeout.
 
 Show military in a way that also shows altitude code. Also, show helicopters as an X?
 
