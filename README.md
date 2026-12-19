@@ -13,7 +13,11 @@
 
 ## Prerequisites
 
-At the core of this project is the ESP32-C3 module with an integrated 240x240 IPS screen. No soldering required. The module does all the heavy lifting.
+There are two harware variants, A and B.
+
+Variant A is a ESP32-C3 module with an integrated 240x240 IPS screen. No soldering required. The module does all the heavy lifting.
+
+Variant B is an ESP32-C3 Super Mini board connected to a separate screen board. It is essentially the same, with some pro and cons compared to variant A.
 
 > The case is 3D printed. Dark grey PLA filament was used for the print, but any colour will work just fine and other types of filament too.
 
@@ -28,8 +32,16 @@ Set up a clean, organised workspace before you start. You'll be handling small c
 
 Everything you need is below. I've linked products I used and recommend for ease of build, though alternatives exist elsewhere. If you deviate from this hardware, you may need to modify the enclosure and/or code.
 
+Variant A:
 - [ ] [1.28" Round GC9A01 240x240 IPS Display Module with ESP32-C3 (no-touch)](https://www.aliexpress.com/item/1005008482665220.html)
 - [ ] [USB-C Ribbon Extension Cable (5cm, CMUP-CFPCB-BK)](https://www.aliexpress.com/item/1005005371248824.html)
+
+Variant B:
+- [ ] ESP32-C3 Super Mini module with USB-C
+- [ ] 1.28" Round GC9A01 240x240 IPS bare Display Module (no-touch)
+- [ ] 7 patch wires
+
+Common for both variants:
 - [ ] [M2 Heat-set Threaded Inserts (+ soldering iron)](https://www.aliexpress.com/item/1005008493831823.html)
 > - [ ] [34.0 x 1.0 mm Round Mineral Glass Lens, domed or flat (optional, recommended)](https://www.aliexpress.com/item/1005011568867516.html)
 > - [ ] [Four 6mm rubber or silicone feet (optional, recommended)](https://www.aliexpress.com/item/1005002619943801.html)
@@ -60,6 +72,8 @@ Print all four STLs from `./hardware/stl/`:
 - Front plate
 - Bezel
 > - Back plate for the module
+
+Make sure you select the case variant A or B corresponding to your hardware.
 
 ### Step 2: Heat-set Threaded Inserts
 
@@ -109,6 +123,8 @@ Before clamping it down with the spacers, **make sure the antenna is attached to
 
 ### Step 5: Final Assembly
 
+Variant A:
+
 **You'll need:** USB-C ribbon extension cable, 4x7mm M2 screws, optional rubber feet
 
 Attach the USB-C ribbon cable to the case with the provided nuts and bolts.
@@ -120,6 +136,29 @@ Attach the USB-C ribbon cable to the case with the provided nuts and bolts.
 If you like, remove the supports from the bottom and insert rubber feet.
 
 <img width="400" alt="IMG_7924" src="https://github.com/user-attachments/assets/fdeb69f2-ec0d-441e-95ca-abd7523f7c61" />
+
+Variant B:
+
+Connect the display module to the processor board as follows:
+- VCC to 5V
+- GND to GND (G on PCB)
+- SCL to GPIO6 (6 on PCB, etc)
+- SDA to GPIO7
+- DC to GPIO2
+- CS to GPIO10
+- RST to GPIO1
+<!-- 
+  Boot is 9
+  B-LED backlight is GPIO3
+  A-LED is GPIO3??
+  A-Pad is GPIO8 
+  TP_INT is GPIO0
+  TP-RST is GPIO1
+  TP-SDA is GPIO4
+  TP-SCL is GPIO5
+  RX is GPIO20
+  TX is GPIO21
+-->
 
 Plug in the board, then attach the front plate using 4x7mm M2 screws.
 
@@ -209,7 +248,7 @@ Make sure your latitude and longitude are as precise as possible. You can get ex
 <br/><br/>
 
 > Some planes don't show a route (origin - destination)
-
+  bool button1 = false;
 Route data comes from adsb.lol which is a free community database. Not all callsigns are in their system. The device will retry every 5 minutes in case the data appears. Common airlines (easyJet, Ryanair, Lufthansa etc.) usually have good coverage.
 <br/><br/>
 

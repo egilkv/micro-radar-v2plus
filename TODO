@@ -42,6 +42,8 @@ Zoom could be smoother
 
 Have a way of resetting WiFi credentials before connected?
 
+Needs reset on pin 1 (variant B)?
+
 Updated list of airlines 3 letter prfix codes, approx 300k:
     curl -s "https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html" |
     xidel -s - -e '//table[1]//tr/join(td, ";")' > airlines.csv

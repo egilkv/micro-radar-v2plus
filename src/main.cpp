@@ -18,8 +18,8 @@
 #include "Screen.h"
 #include "Font.h"
 
-const int LED_BACKLIGHT_PIN = 3;
-const int SIDE_BUTTON_PIN = 8; // NOTE: requires a strap
+const int LED_BACKLIGHT_PIN = 3; // NOTE: only for variant A
+const int DEBUG_PIN = 8; // pad on variant A, blue LED for variant B
 const int BOOT_BUTTON_PIN = 9;
 
 static Timestamp welcomeSplash;
@@ -38,13 +38,15 @@ void setup()
 {
   Serial.begin(115200);
   pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);
-  pinMode(SIDE_BUTTON_PIN, INPUT_PULLUP);
-  // delay(1*1000); // avoids immediate serial output being cut off - uncomment if needed
+  pinMode(DEBUG_PIN, OUTPUT);
+  digitalWrite(DEBUG_PIN, LOW); // blue LED on
+  //delay(8*1000); // avoids immediate serial output being cut off - uncomment if needed
+  Serial.printf("Begin\n");
 
   // initialise LGFX + screen
   tft.init();
   tft.invertDisplay(true);
-  pinMode(LED_BACKLIGHT_PIN, OUTPUT); // turn on LED backlight
+  pinMode(LED_BACKLIGHT_PIN, OUTPUT); // turn on LED backlight for variant A (active high)
   digitalWrite(LED_BACKLIGHT_PIN, HIGH);
 
   backbuffer.setColorDepth(8); // NOTE: LCD itself is 16, i.e. RGB565, but we run out of memory 16 for the sprite
@@ -52,7 +54,7 @@ void setup()
 
   // establish WiFi connection
   tft.fillScreen(lgfx::color888(0, 0, 0));
-  tft.setTextColor(lgfx::color888(0, 255, 0));
+  tft.setTextColor(lgfx::color888(0, G7, 0));
   tft.drawCentreString("Connecting to WiFi...", SCREEN_SIZE / 2, SCREEN_SIZE / 2, fontManager.find(12));
   WiFiManagerHelpers::ConfigureWiFiManager(wm, tft);
   wm.autoConnect(WiFiManagerHelpers::WiFiManagerName);
