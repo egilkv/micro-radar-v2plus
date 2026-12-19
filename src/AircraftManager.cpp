@@ -334,6 +334,7 @@ void AircraftManager::KeyClick(enum key k)
             }
             break;      
         case KEY_HELD:  
+            if (key_ignore) break;
             currentZoom += stepZoom;
             if (currentZoom >= ZOOM_MAX) {
                 currentZoom = ZOOM_MAX;
