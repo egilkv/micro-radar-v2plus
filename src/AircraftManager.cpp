@@ -135,7 +135,7 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
             currentScreen = SCREEN_RADAR;
         } else {
             backbuffer.setTextColor(lgfx::color888(0, 255, 0));
-            backbuffer.drawCenterString("NO AIRCRAFT", SCREEN_CENTRE, SCREEN_CENTRE-10, font.find(18));
+            backbuffer.drawCenterString("NO AIRCRAFT", SCREEN_CENTRE, SCREEN_CENTRE-10, Font::find(18));
         }
         return;
     }
@@ -161,23 +161,23 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
             backbuffer.setTextColor(lgfx::color888(0, 255, 0));
 
             Callsign callsign = tracked.state.callsign;
-            backbuffer.drawCenterString(callsign.string(), SCREEN_CENTRE, y, font.find(18));
+            backbuffer.drawCenterString(callsign.string(), SCREEN_CENTRE, y, Font::find(18));
             y += 28;
 
             constexpr int LINE = 18;         
-            backbuffer.drawCenterString(tracked.route, SCREEN_CENTRE, y, font.find(10));
+            backbuffer.drawCenterString(tracked.route, SCREEN_CENTRE, y, Font::find(10));
             y += LINE;
             backbuffer.drawCenterString("ALT " + AircraftAltitude(tracked.state.baroAltitude, true) +
                                         "  " + (tracked.state.verticalRate >= 0 ? "+":"-") +
                                         AircraftAltitude(fabs(tracked.state.verticalRate), true) + "/s",
-                                        SCREEN_CENTRE, y, font.find(10));
+                                        SCREEN_CENTRE, y, Font::find(10));
             y += LINE;
-            backbuffer.drawCenterString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y, font.find(10));
+            backbuffer.drawCenterString("SPD " + AircraftSpeed(tracked), SCREEN_CENTRE, y, Font::find(10));
             y += LINE;                                                          // BUG: degrees in ISO 8859-1
-            backbuffer.drawCenterString("HDG " + String((int)tracked.state.trueTrack) + " deg (" + headingLabel(tracked.state.trueTrack) + ")", SCREEN_CENTRE, y, font.find(10));
+            backbuffer.drawCenterString("HDG " + String((int)tracked.state.trueTrack) + " deg (" + headingLabel(tracked.state.trueTrack) + ")", SCREEN_CENTRE, y, Font::find(10));
             y += LINE;
             float dst = distanceAircraft(tracked) * DEG2KM;;
-            backbuffer.drawCenterString("DST " + distanceLabel(dst), SCREEN_CENTRE, y, font.find(10));
+            backbuffer.drawCenterString("DST " + distanceLabel(dst), SCREEN_CENTRE, y, Font::find(10));
             y += LINE;
             {
                 char buf[19+1];
@@ -185,16 +185,16 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
                         fabs(tracked.state.latitude), tracked.state.latitude >= 0 ? 'N':'S',
                         fabs(tracked.state.longitude), tracked.state.longitude >= 0 ? 'E':'W');
                 buf[sizeof(buf)-1] = '\0';
-                backbuffer.drawCenterString(buf, SCREEN_CENTRE, y, font.find(10));
+                backbuffer.drawCenterString(buf, SCREEN_CENTRE, y, Font::find(10));
                 y += LINE;
             }
-            backbuffer.drawCenterString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y, font.find(10));
+            backbuffer.drawCenterString("ICAO " + tracked.state.icao24.string(), SCREEN_CENTRE, y, Font::find(10));
             y += LINE;
             {
                 char buf[4+1];
                 snprintf(buf,sizeof(buf),"%04d", tracked.state.squawk);
                 buf[sizeof(buf)-1] = '\0';
-                backbuffer.drawCenterString("SQUAWK " + String(buf), SCREEN_CENTRE, y, font.find(10));
+                backbuffer.drawCenterString("SQUAWK " + String(buf), SCREEN_CENTRE, y, Font::find(10));
             }
             y += LINE;
             return;         // display only one airplane

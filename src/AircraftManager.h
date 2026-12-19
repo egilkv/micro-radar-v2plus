@@ -57,7 +57,6 @@ private:
 
     ConfigurationWebServer& configServer;
     NetworkTask& network;
-    FontManager& font;
     LGFX& tft;
 
     void DrawDetails(LGFX_Sprite &backbuffer); // page showing aircraft details
@@ -80,8 +79,8 @@ private:
     void drawSmoothCircle(LGFX_Sprite* spr, float cx, float cy, float r, float thickness, uint32_t color) const;
 #endif
 public:
-    AircraftManager(ConfigurationWebServer& config, NetworkTask& networkTask, FontManager& fm, LGFX& tftGfx)
-                  : configServer(config), network(networkTask), font(fm), tft(tftGfx)
+    AircraftManager(ConfigurationWebServer& config, NetworkTask& networkTask, LGFX& tftGfx)
+                  : configServer(config), network(networkTask), tft(tftGfx)
     {
     }
     ~AircraftManager() = default;

@@ -2,8 +2,9 @@
 
 #include <LGFX.h>
 
-class FontManager {
-public:
-    const lgfx::U8g2font* find(const int size);
-};
+namespace Font
+{
+    constexpr const char* WiFiManagerName = "MicroRadar-Setup";
 
+    const lgfx::U8g2font* find(int size);
+};

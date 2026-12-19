@@ -1,6 +1,8 @@
 #pragma once
 
 #include <WiFiManager.h>
+#include "Screen.h"
+#include "Font.h"
 
 namespace WiFiManagerHelpers
 {
@@ -13,13 +15,11 @@ namespace WiFiManagerHelpers
 
         wm.setAPCallback([&tft](WiFiManager* wifiManager) {
             tft.fillScreen(lgfx::color888(0, 0, 0));
-            tft.setTextColor(lgfx::color888(0, 255, 0));
+            tft.setTextColor(lgfx::color888(0, G7, 0));
 
-            const int lineHeight = tft.fontHeight() + 10;
-            const int screenSize = 240;
-            tft.drawCenterString("- SETUP -", screenSize / 2, screenSize / 2 - lineHeight);
-            tft.drawCentreString("Connect to this WiFi hotspot:", screenSize / 2, screenSize / 2);
-            tft.drawCenterString(WiFiManagerName, screenSize / 2, screenSize / 2 + lineHeight);
+            tft.drawCenterString("SETUP", SCREEN_CENTRE, SCREEN_CENTRE - 35, Font::find(18));
+            tft.drawCentreString("Connect to this WiFi hotspot:", SCREEN_CENTRE, SCREEN_CENTRE, Font::find(12));
+            tft.drawCenterString(WiFiManagerName, SCREEN_CENTRE, SCREEN_CENTRE + 25, Font::find(12));
             }
         );
     }

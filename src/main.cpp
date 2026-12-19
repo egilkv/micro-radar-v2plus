@@ -26,13 +26,12 @@ static Timestamp welcomeSplash;
 
 LGFX tft;
 LGFX_Sprite backbuffer(&tft);
-FontManager fontManager;
 WiFiManager wm;
 ConfigurationWebServer configServer;
 HttpRequestManager http;
 OpenSkyAuthTokenHandler authHandler(http);
 NetworkTask network(http, authHandler);
-AircraftManager aircraftManager(configServer, network, fontManager, tft);
+AircraftManager aircraftManager(configServer, network, tft);
 
 void setup()
 {
@@ -55,15 +54,15 @@ void setup()
   // establish WiFi connection
   tft.fillScreen(lgfx::color888(0, 0, 0));
   tft.setTextColor(lgfx::color888(0, G7, 0));
-  tft.drawCentreString("Connecting to WiFi...", SCREEN_SIZE / 2, SCREEN_SIZE / 2, fontManager.find(12));
+  tft.drawCentreString("Connecting to WiFi...", SCREEN_CENTRE, SCREEN_CENTRE, Font::find(12));
   WiFiManagerHelpers::ConfigureWiFiManager(wm, tft);
   wm.autoConnect(WiFiManagerHelpers::WiFiManagerName);
 
   // show assigned IP address when connected
   tft.fillScreen(lgfx::color888(0, 0, 0));
   // BUG: check MDNS status and do not display if it failed:
-  tft.drawCentreString("http://" DNS_MICRORADAR ".local/", SCREEN_SIZE / 2, SCREEN_SIZE / 2 - 10, fontManager.find(12));
-  tft.drawCentreString(WiFi.localIP().toString(), SCREEN_SIZE / 2, SCREEN_SIZE / 2 + 10, fontManager.find(18));
+  tft.drawCentreString("http://" DNS_MICRORADAR ".local/", SCREEN_CENTRE, SCREEN_CENTRE - 10, Font::find(12));
+  tft.drawCentreString(WiFi.localIP().toString(), SCREEN_CENTRE, SCREEN_CENTRE + 10, Font::find(18));
   welcomeSplash = millis();
 
   Serial.printf("LCD=%d sprite=%d\n", tft.getColorDepth(), backbuffer.getColorDepth());

@@ -56,3 +56,7 @@ pip install esp-idf-size
 ~/.platformio/penv/bin/python -m esp_idf_size --files --target esp32c3 .pio/build/esp32-c3-devkitm-1/firmware.map
 See also:
 https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/tools/idf-size.html
+
+Backlight control PWM is configured in LGFX.h but we do not seem to use it.
+
+Edit profont.c to include only the ones we use
