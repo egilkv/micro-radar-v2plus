@@ -3,7 +3,7 @@
 #include <utility>
 
 typedef std::pair<float, float> LonLat;
-typedef std::pair<short, short> ScreenXY;
+typedef std::pair<float, float> ScreenXY; // float to avoid accumulating rounding errors
 typedef unsigned long Timestamp; // milliseconds since boot
 
 #define DEG2KM 111.132f // degrees to km conversion factor

@@ -68,7 +68,7 @@ private:
     uint32_t DrawAircraft(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, float scaleOverride = 1.0f) const;
     void DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, uint32_t color, float scaleOverride = 1.0f) const;
     void DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked) const;
-    void DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, uint32_t color) const;
+    void DrawVelocity(LGFX_Sprite& backbuffer, float x, float y, const TrackedAircraft& tracked, uint32_t color) const;
     float distanceAircraft(const TrackedAircraft& tracked) const;
     String distanceLabel(float distKm) const;
     const char *headingLabel(float hdg) const;

@@ -14,8 +14,10 @@ static const char map_geojson[] = {
 #endif
 
 // layout
-const float AC_CIRCLE = 2.8;
+const float AC_CIRCLE = 2.8; // radius
+const float AC_VDIST = 1.4; // distance from circle to start of velocity vector 
 const float AC_VECTOR = 0.8; // width of velocity vector
+const float AC_VSCALE = 10.0 / 200.0; // vector scale, 200 m/s is a typical airliner speed
 
 void AircraftManager::Initialise()
 {
@@ -287,14 +289,14 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
     for (auto& [icao, tracked] : trackedAircraft) {
         if (!tracked.appeared || !tracked.visible) continue;
         // show history trail first so it does not appear on top of other info
-        int x0;
-        int y0;
+        float x0;
+        float y0;
         for (int i = 0; i < tracked.history.size(); i++) {
             auto& entry = tracked.history[i];
-            int x1 = SCREEN_CENTRE + (float)(entry.hx - SCREEN_CENTRE) * currentZoom;
-            int y1 = SCREEN_CENTRE + (float)(entry.hy - SCREEN_CENTRE) * currentZoom;
+            float x1 = SCREEN_CENTRE + (float)(entry.hx - SCREEN_CENTRE) * currentZoom;
+            float y1 = SCREEN_CENTRE + (float)(entry.hy - SCREEN_CENTRE) * currentZoom;
             if (i > 0) {
-                backbuffer.drawLine(x0, y0, x1, y1, lgfx::color888(0, 0, 130)); // dark blue
+                backbuffer.drawSmoothLine(x0, y0, x1, y1, lgfx::color888(0, 0, B4)); // dark blue
             }
             x0 = x1;
             y0 = y1;
@@ -308,8 +310,8 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         tracked.Tick();
         LonLat pred = tracked.GetDisplayPosition();
         ScreenXY screen = ProjectCoordinateToScreen(pred, currentZoom);
-        int x = screen.first;
-        int y = screen.second;
+        float x = screen.first;
+        float y = screen.second;
 
         // pulse ring: expands and fades after sweep hits
         float pdx = x - SCREEN_CENTRE;
@@ -471,8 +473,8 @@ ScreenXY AircraftManager::ProjectCoordinateToScreen(LonLat pred, float zoom) con
 
     //const short x = static_cast<short>(SCREEN_CENTRE + normX * zoom * SCREEN_RADIUS);
     //const short y = static_cast<short>(SCREEN_CENTRE + normY * zoom * SCREEN_RADIUS);
-    short x = SCREEN_CENTRE + normX * zoom * (float)SCREEN_RADIUS;
-    short y = SCREEN_CENTRE + normY * zoom * (float)SCREEN_RADIUS;
+    float x = SCREEN_CENTRE + normX * zoom * (float)SCREEN_RADIUS;
+    float y = SCREEN_CENTRE + normY * zoom * (float)SCREEN_RADIUS;
 
     return { x, y };
 }
@@ -677,15 +679,15 @@ void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y
 #endif
 }
 
-void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, int x, int y, 
+void AircraftManager::DrawVelocity(LGFX_Sprite& backbuffer, float x, float y, 
                                    const TrackedAircraft& tracked, uint32_t color) const
 {
     auto [sinA, cosA] = ScreenAngle(tracked);
 
-    float speed = tracked.state.velocity; // m/s, 200 is typical for a jet 
-    // 1.8 is spacing between circle and start of velocity vector
-    float v0 = AC_CIRCLE + 1.8; // BUG: assume aircraft drawn as circles
-    float v1 = AC_CIRCLE + 1.8 + (speed * 10.0 / 200.0); // typical length is 10 outside circle 
+    float speed = tracked.state.velocity; // m/s
+    // AC_VDIST is spacing between circle and start of velocity vector
+    float v0 = AC_CIRCLE + AC_VDIST; 
+    float v1 = AC_CIRCLE + AC_VDIST + speed * AC_VSCALE;
     backbuffer.drawWideLine(x + v0*sinA, y - v0*cosA,
                             x + v1*sinA, y - v1*cosA, AC_VECTOR, color);
     //backbuffer.drawSmoothLine(x + v0*sinA, y - v0*cosA,
@@ -709,7 +711,7 @@ void AircraftManager::DrawSquawkAlert(LGFX_Sprite& backbuffer, int x, int y, con
 
         backbuffer.setTextSize(1);
         backbuffer.setTextColor(lgfx::color888(R7, 0, 0));
-        backbuffer.drawString(label, x - 12, y - 16);
+        backbuffer.drawString(label, x - 12, y - 16); // BUG: check placement
     }
 }
 
