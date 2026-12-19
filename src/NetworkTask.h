@@ -14,6 +14,7 @@ class NetworkTask {
     String openskySecret;
 
     unsigned long fetchInterval = 0;
+    volatile bool enabled = true; // fetch enabled
 
     LonLat lonlat_min, lonlat_max;
 
@@ -56,6 +57,10 @@ class NetworkTask {
         newAircraftReady = false;
         xSemaphoreGive(aircraftMutex);
         return ac;
+    }
+
+    void Enable(bool yes) {
+        enabled = yes;
     }
 
     // do this before start and when needed

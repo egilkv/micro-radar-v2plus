@@ -42,9 +42,12 @@ void AircraftManager::Initialise()
     if (!altSize.isEmpty()) useAltitudeScaling = altSize == "true";
     if (!pingEffect.isEmpty()) displayPingEffect = pingEffect == "true";
     const String rotation = configServer.GetStoredString("rotation");
-    if (!rangeLabels.isEmpty()) displayRangeLabels = rangeLabels == "true";
     if (!rotation.isEmpty()) screenRotation = rotation.toFloat();
+    if (!rangeLabels.isEmpty()) displayRangeLabels = rangeLabels == "true";
     if (!showMap.isEmpty()) displayMap = showMap == "true";
+    const String timeout = configServer.GetStoredString("timeout");
+    if (!timeout.isEmpty()) screenTimeout = timeout.toInt();
+    latestKeypress = millis();
 
     network.OpenskyConfig(configServer.GetStoredString("opensky-id"),
                           configServer.GetStoredString("opensky-secret"),
@@ -65,11 +68,18 @@ void AircraftManager::Initialise()
 
 void AircraftManager::Update()
 {
+    Timestamp now = millis();
+    if (currentScreen != SCREEN_CLOCK && screenTimeout > 0  
+     && now-latestKeypress > screenTimeout*60*1000L) {
+        currentScreen = SCREEN_CLOCK;
+        network.Enable(false); // disable fetch
+    }
+
     // merge new data from background task if available
     if (network.AircraftReady()) {
         bool newPos = false;
         std::map<long, TrackedAircraft> stagedAircraft = network.AircraftGet(&newPos);
-        Timestamp now = millis();
+
         int newones = 0;
         int deleted = 0;
 
@@ -134,7 +144,7 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
             Shown.Clear();
             currentScreen = SCREEN_RADAR;
         } else {
-            backbuffer.setTextColor(lgfx::color888(0, 255, 0));
+            backbuffer.setTextColor(lgfx::color888(0, G7, 0));
             backbuffer.drawCenterString("NO AIRCRAFT", SCREEN_CENTRE, SCREEN_CENTRE-10, Font::find(18));
         }
         return;
@@ -158,7 +168,7 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
             // Aircraft icon
             DrawAircraft(backbuffer, SCREEN_CENTRE, y, tracked, 2.0); // double size
             y += 23;
-            backbuffer.setTextColor(lgfx::color888(0, 255, 0));
+            backbuffer.setTextColor(lgfx::color888(0, G7, 0));
 
             Callsign callsign = tracked.state.callsign;
             backbuffer.drawCenterString(callsign.string(), SCREEN_CENTRE, y, Font::find(18));
@@ -207,8 +217,19 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
     currentScreen = SCREEN_RADAR;
 }
 
+void AircraftManager::DrawClock(LGFX_Sprite &backbuffer)
+{
+    backbuffer.fillScreen(TFT_BLACK);
+    String clock = stats.Time2str(millis());
+    // BUG: we should keep it currect with NTP
+    backbuffer.setTextColor(lgfx::color888(0, G4, 0));
+    backbuffer.drawCenterString(clock, SCREEN_CENTRE, SCREEN_CENTRE-12, Font::find(24));
+}
+
 void AircraftManager::KeyClick(enum key k)
 {
+    if (k == KEY_HIT) latestKeypress = millis();
+
     switch (currentScreen) {
     case SCREEN_DETAILS:
         switch (k) { 
@@ -223,6 +244,20 @@ void AircraftManager::KeyClick(enum key k)
             currentScreen = SCREEN_RADAR;
             key_ignore = true;
             return;
+        case KEY_SHORT:
+        case KEY_HELD:  
+            break;
+        }
+        break;
+
+    case SCREEN_CLOCK:
+        switch (k) { 
+        case KEY_HIT:
+            currentScreen = SCREEN_RADAR;
+            network.Enable(true); // enable fetch again
+            key_ignore = true;
+            return;
+        case KEY_LONG:
         case KEY_SHORT:
         case KEY_HELD:  
             break;
@@ -269,9 +304,15 @@ bool AircraftManager::CanSweep() const
 
 void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
 {
-    if (currentScreen == SCREEN_DETAILS) {
+    switch (currentScreen) {
+    case SCREEN_DETAILS:
         DrawDetails(backbuffer);
         return;
+    case SCREEN_CLOCK:
+        DrawClock(backbuffer);
+        return;
+    default:
+        break;
     }
 
     DrawRadarCircles(backbuffer, currentZoom);

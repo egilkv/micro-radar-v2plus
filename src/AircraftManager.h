@@ -32,16 +32,19 @@ private:
     bool displayPingEffect = true;
     bool displayMap = true;
     float screenRotation = 0.0f;
+    long screenTimeout = 0L;
 
     // dealing with screen modes
     enum ScreenMode {
         SCREEN_RADAR,
-        SCREEN_DETAILS
+        SCREEN_DETAILS,
+        SCREEN_CLOCK
     };
 
     ScreenMode currentScreen = SCREEN_RADAR;
     AircraftList Shown; // list of aircraft showing and already shown
     bool key_ignore = false;
+    Timestamp latestKeypress = 0;
 
     const float ZOOM_INC = 0.05;
     const float ZOOM_MAX = 3.0;
@@ -60,6 +63,7 @@ private:
     LGFX& tft;
 
     void DrawDetails(LGFX_Sprite &backbuffer); // page showing aircraft details
+    void DrawClock(LGFX_Sprite &backbuffer);
     void DrawRadarCircles(LGFX_Sprite& backbuffer, float zoom) const;
     ScreenXY ProjectCoordinateToScreen(LonLat pred, float zoom = 1.0) const;
     void DrawAircraftInfo(LGFX_Sprite& backbuffer, int x, int y, const TrackedAircraft& tracked, bool show) const;

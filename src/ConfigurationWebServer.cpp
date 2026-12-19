@@ -28,7 +28,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
 
                 <div class="flex flex-col sm:flex-row gap-4 sm:gap-5">
                     <label class="flex flex-col sm:flex-row gap-2 flex-1">
-                        <span>Latitude:</span>
+                        <span>Latitude</span>
                         <input
                             name="latitude"
                             type="number"
@@ -40,7 +40,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                     </label>
 
                     <label class="flex flex-col sm:flex-row gap-2 flex-1">
-                        <span>Longitude:</span>
+                        <span>Longitude</span>
                         <input
                             name="longitude"
                             type="number"
@@ -54,7 +54,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
 
                 <div class="flex flex-col sm:flex-row gap-4 sm:justify-between">
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Radius (in &deg;):</span>
+                        <span>Radius [&deg;]</span>
                         <input
                             name="radius"
                             type="number"
@@ -65,20 +65,31 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="flex-1 border border-green-500 bg-gray-900 w-full px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Screen rotation (in &deg;):</span>
+                        <span>Rotation [&deg;]</span>
                         <input
-                            name="rotation"
+                        name="rotation"
                             type="number"
-                            step="0.5"
+                            step="5"
                             min="-180"
                             max="180"
                             value="%ROTATION%"
                             class="w-20 border border-green-500 bg-gray-900 px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
                     </label>
+                    <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                        <span>Timeout [m]</span>
+                        <input
+                            name="timeout"
+                            type="number"
+                            step="1"
+                            min="0"
+                            max="1440"
+                            value="%TIMEOUT%"
+                            class="w-20 border border-green-500 bg-gray-900 px-3 py-2 text-lg sm:text-base sm:px-1 sm:py-0">
+                    </label>
                 </div>
 
                 <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                    <span>OpenSkyAPI client ID:</span>
+                    <span>OpenSkyAPI client ID</span>
                     <input
                         name="opensky-id"
                         value='%OPENSKY_ID%'
@@ -94,7 +105,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                 </label>
 
                 <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                    <span>Units:</span>
+                    <span>Units</span>
                     <select name="units" class="px-3 sm:px-1 bg-black text-green-500 border border-green-500">
                         <option value="aviation" %UNITS_AVIATION%>Aviation (kt,FL)</option>
                         <option value="metric" %UNITS_METRIC%>Metric (km/h,m)</option>
@@ -104,7 +115,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
 
                 <div class="flex flex-col sm:flex-row gap-4 sm:justify-between">
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Radar sweep:</span>
+                        <span>Radar sweep</span>
                         <input
                             name="scanline"
                             type="checkbox"
@@ -112,7 +123,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Aircraft info:</span>
+                        <span>Aircraft info</span>
                         <input
                             name="infotext"
                             type="checkbox"
@@ -120,7 +131,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Directional aircraft:</span>
+                        <span>Directional aircraft</span>
                         <input
                             name="triangle"
                             type="checkbox"
@@ -131,7 +142,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                 
                 <div class="flex flex-col sm:flex-row gap-4 sm:justify-between">
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Altitude sizing:</span>
+                        <span>Altitude sizing</span>
                         <input
                             name="altsize"
                             type="checkbox"
@@ -139,7 +150,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Radar ping:</span>
+                        <span>Radar ping</span>
                         <input
                             name="ping"
                             type="checkbox"
@@ -147,7 +158,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Range labels:</span>
+                        <span>Range labels</span>
                         <input
                             name="rangelabels"
                             type="checkbox"
@@ -155,7 +166,7 @@ static const char CONFIG_HTML[] PROGMEM = R"(
                             class="px-3 sm:px-1 accent-green-500">
                     </label>
                     <label class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <span>Show map:</span>
+                        <span>Show map</span>
                         <input
                             name="showmap"
                             type="checkbox"
@@ -213,6 +224,7 @@ void ConfigurationWebServer::Initialise() {
         const String rangeLabelsEnabled = prefs.getString("rangelabels", "false");
         const String rotationValue = prefs.getString("rotation", "0");
         const String showMapEnabled = prefs.getString("showmap", "true");
+        const String timeoutValue = prefs.getString("timeout", "0");
         prefs.end();
 
         // mask secret before sending to client
@@ -222,7 +234,7 @@ void ConfigurationWebServer::Initialise() {
         AsyncWebServerResponse* response = request->beginResponse(
             200, "text/html",
             (const uint8_t*)CONFIG_HTML, sizeof(CONFIG_HTML) - 1,
-            [this, latitude, longitude, radius, openskyClientId, openskySecret, scanlineEnabled, infoTextEnabled, triangleEnabled, unitsValue, altSizeEnabled, pingEnabled, rangeLabelsEnabled, rotationValue, showMapEnabled]
+            [this, latitude, longitude, radius, openskyClientId, openskySecret, scanlineEnabled, infoTextEnabled, triangleEnabled, unitsValue, altSizeEnabled, pingEnabled, rangeLabelsEnabled, rotationValue, showMapEnabled, timeoutValue]
             (const String& var) -> String {
                 if (var.startsWith("STAT_") && statsProvider) return statsProvider(var);
                 if (var == "LATITUDE")       return latitude;
@@ -241,6 +253,7 @@ void ConfigurationWebServer::Initialise() {
                 if (var == "RANGELABELS")    return rangeLabelsEnabled == "true" ? "checked" : "";
                 if (var == "ROTATION")       return rotationValue;
                 if (var == "SHOWMAP")        return showMapEnabled == "true" ? "checked" : "";
+                if (var == "TIMEOUT")        return timeoutValue;
                 return "";
             }
         );
@@ -286,6 +299,7 @@ void ConfigurationWebServer::Initialise() {
         prefs.putString("showmap", request->hasParam("showmap", true) ? "true" : "false");
         TrySaveParam("units");
         TrySaveParam("rotation");
+        TrySaveParam("timeout");
         prefs.end();
 
         request->send(200, "text/html", "Saved - restarting device...");

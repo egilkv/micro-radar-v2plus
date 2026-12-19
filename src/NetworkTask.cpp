@@ -9,6 +9,11 @@ void NetworkTask::Main(void* param)
     std::map<long, TrackedAircraft> localAircraft;
 
     while (true) {
+        if (!self->enabled) {
+            vTaskDelay(pdMS_TO_TICKS(500)); // wait for half a second, then try again
+            continue;
+        }    
+
         unsigned long freeheap = ESP.getFreeHeap(); // for debugging memory issues
 
         // auth

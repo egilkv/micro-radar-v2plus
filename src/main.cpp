@@ -38,7 +38,8 @@ void setup()
   pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);
   pinMode(DEBUG_PIN, OUTPUT);
   digitalWrite(DEBUG_PIN, LOW); // blue LED on
-  delay(6*1000); // avoids immediate serial output being cut off - uncomment if needed
+
+  //delay(6*1000); // avoids immediate serial output being cut off - uncomment if needed
   Serial.printf("Begin\n");
 
   // initialise LGFX + screen
@@ -107,7 +108,7 @@ void loop()
       if (button1_pressed != 0) {
         if (now - button1_pressed >= 1000) { // long click
           button1_pressed = 0;
-          Serial.printf("LONG click\n");
+          // Serial.printf("LONG click\n");
           aircraftManager.KeyClick(KEY_LONG);
         }
       } else { // button still held down
@@ -116,7 +117,7 @@ void loop()
     }
   } else if (was_button1) { // released now
     if (button1_pressed != 0) {
-      Serial.printf("SHORT click\n");
+      // Serial.printf("SHORT click\n");
       aircraftManager.KeyClick(KEY_SHORT);
     }
   }
