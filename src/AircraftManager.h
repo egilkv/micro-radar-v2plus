@@ -64,7 +64,7 @@ private:
     LGFX& tft;
 
     void DrawStatus(LGFX_Sprite &backbuffer); // page showing status
-    void DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int y);
+    void DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int x);
     void DrawDetails(LGFX_Sprite &backbuffer); // page showing aircraft details
     void DrawClockHand(LGFX_Sprite &backbuffer, float angle, float start, float end, float width, unsigned long col) const;
     void DrawClock(LGFX_Sprite &backbuffer) const;

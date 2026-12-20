@@ -4,6 +4,10 @@ Show status display in order of who is nearest... Also display distance
 
 Aircraft status mode (and zoom?) should have timeout?
 
+Have retry if initial weather fecth doesn't work
+
+What should long press in CLOCK screen do?
+
 Have a way of showing or quicly switching back to clock when in radar mode. Perhaps via a summary page in airplane stats? Whic is shown initially???
 
 Possibly do not use swipe reveal mode whe nwaking up from timeout.

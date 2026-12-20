@@ -3,7 +3,7 @@
 #include "Types.h"
 
 struct Weather {
-    Timestamp time;         // when fetched, 0 if invalid
+    short mday;             // day of month, 0 if invalid
     short code;             // WMO weather code, 0 is sunny etc
     short isDay;            // true if daytime
     float temp_min;         // temperature [degC]

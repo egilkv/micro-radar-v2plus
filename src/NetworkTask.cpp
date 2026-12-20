@@ -38,20 +38,24 @@ void NetworkTask::Main(void* param)
                 JsonDocument doc;
                 DeserializationError err = deserializeJson(doc, result.response);
                 if (!err) {
+                    String ftime = doc["current"]["time"] | ""; 
                     self->weather[0].code = doc["current"]["weather_code"] | -1; // WMO weather code (e.g., 0 = clear, 61 = rain)
                     self->weather[0].temp_min = self->weather[0].temp_max = doc["current"]["temperature_2m"] | -274.0f;
                     self->weather[0].wind = doc["current"]["wind_speed_10m"] | -1.0f;
                     self->weather[0].prec = doc["current"]["precipitation"] | -1.0f;
                     self->weather[0].isDay = doc["current"]["is_day"] | 1;
-                    self->weather[0].time = now2; // BUG: not used
+                    // format "2026-12-20T20:00"
+                    self->weather[0].mday = (ftime.length() >= 10) ? atoi(ftime.substring(8,10).c_str()) : 0;
                     for (int d=1; d <= WDAYS; ++d) {
+                        String ftime = doc["daily"]["time"][d-1] | ""; 
                         self->weather[d].code = doc["daily"]["weather_code"][d-1] | -1;
                         self->weather[d].temp_min = doc["daily"]["temperature_2m_min"][d-1] | -274.0f;
                         self->weather[d].temp_max = doc["daily"]["temperature_2m_max"][d-1] | -274.0f;
                         self->weather[d].wind = doc["daily"]["wind_speed_10m_max"][d-1] | -1.0f;
                         self->weather[d].prec = doc["daily"]["precipitation_sum"][d-1] | -1.0f;
                         self->weather[d].isDay = 1;
-                        self->weather[d].time = now2;
+                        // format "2026-12-20"
+                        self->weather[d].mday = (ftime.length() >= 10) ? atoi(ftime.c_str()+8) : 0;
                     }
                     String time = doc["current"]["time"] | "n/a";
                     for (int d=0; d <= WDAYS; ++d)

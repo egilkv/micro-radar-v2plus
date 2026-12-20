@@ -154,33 +154,47 @@ void AircraftManager::DrawStatus(LGFX_Sprite &backbuffer)
                     SCREEN_CENTRE, SCREEN_CENTRE+15, Font::find(8));
 #endif
     for (int d=0; d <= WDAYS; ++d)
-        DrawWeatherDay(backbuffer, d, SCREEN_CENTRE-55 + d*45) ;
+        DrawWeatherDay(backbuffer, d, SCREEN_CENTRE-52*3/2 + d*52);
+    DrawWeatherDay(backbuffer, -1, SCREEN_CENTRE-52*3/2 + (WDAYS+1)*52); // show units
 }
 
-void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int y) 
+void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int x) 
 {
-    volatile struct Weather *wp = network.getWeather(day);
-    backbuffer.drawString(Font::glyphToUtf8(Font::weatherGlyph(wp ? wp->code : -1, wp ? wp->isDay : 1)), 
-                    SCREEN_CENTRE-95, y, Font::weather(18));
-    y += 17;
-    if (wp) {
-        if (wp->temp_max > -274.0f) {
-            if (wp->temp_min == wp->temp_max) // BUG: not perfect
-                backbuffer.drawCenterString(String(wp->temp_max, 1) + " C", // BUG: degrees sign
-                    SCREEN_CENTRE-20, y, Font::find(12));
-            else 
-                backbuffer.drawCenterString(String(wp->temp_min, 0) + " /" + String(wp->temp_max,0) + " C", 
-                    SCREEN_CENTRE-20, y, Font::find(12));
-        }
-        if (wp->wind >= 0.0f)
-        backbuffer.drawCenterString(String(wp->wind/3.6f, 0) + " m/s", // BUG: units 
-                    SCREEN_CENTRE-20+50, y, Font::find(12));    
-       if (wp->prec >= 0.0f)
-        backbuffer.drawCenterString(String(wp->prec, 0) + " mm", 
-                    SCREEN_CENTRE-20+50+50, y, Font::find(12));          
+    int y = SCREEN_CENTRE-43;
+    volatile struct Weather *wp = nullptr;
+    if (day >= 0) {
+        backbuffer.drawLine(x + 52/2, y, x + 52/2, y + 38 + 4 * 20);  
+        wp = network.getWeather(day);
+        if (day > 0 && wp) backbuffer.drawCenterString(String(wp->mday), 
+                x, y, Font::find(12));
+        backbuffer.drawCenterString(Font::glyphToUtf8(Font::weatherGlyph(wp ? wp->code : -1, wp ? wp->isDay : 1)), 
+                    x, y+20, Font::weather(18));      
     }
+    y += 20+45;
+   
+    if (wp && wp->temp_max > -274.0f) {
+        if (wp->temp_min == wp->temp_max) // BUG: not perfect
+            backbuffer.drawCenterString(String(wp->temp_max, 1),
+                x, y, Font::find(12));
+        else 
+            backbuffer.drawCenterString(String(wp->temp_min, 0) + " /" + String(wp->temp_max,0), 
+                x, y, Font::find(12));
+    }
+    if (day < 0)
+        backbuffer.drawString("C", x-20, y, Font::find(12)); // BUG: degrees sign
+    y += 20;
+    if (wp && wp->wind >= 0.0f)
+        backbuffer.drawCenterString(String(wp->wind/3.6f, 1), // BUG: m/s; units 
+                x, y, Font::find(12)); 
+    if (day < 0)
+        backbuffer.drawString("m/s", x-20, y, Font::find(12)); 
+    y += 20;   
+    if (wp && wp->prec >= 0.0f)
+        backbuffer.drawCenterString(String(wp->prec, 1), 
+                x, y, Font::find(12)); 
+    if (day < 0)
+        backbuffer.drawString("mm", x-20, y, Font::find(12));          
 }
-
 
 void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
 {
@@ -331,12 +345,12 @@ void AircraftManager::KeyClick(enum key k)
         case KEY_HIT:
             // ignore
             break;
-        case KEY_LONG:
+        case KEY_SHORT:
             Shown.Clear();
             currentScreen = SCREEN_CLOCK;
             key_ignore = true;
             return;
-        case KEY_SHORT:
+        case KEY_LONG:
             currentScreen = SCREEN_DETAILS;
             Shown.Next();
             return;
@@ -442,7 +456,6 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
     }
 #endif // HAVE_MAP
 
-
     DrawRadarCircles(backbuffer, currentZoom);
 
 #if HAVE_HISTORY
@@ -456,7 +469,8 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
             float x1 = SCREEN_CENTRE + (float)(entry.hx - SCREEN_CENTRE) * currentZoom;
             float y1 = SCREEN_CENTRE + (float)(entry.hy - SCREEN_CENTRE) * currentZoom;
             if (i > 0) {
-                backbuffer.drawSmoothLine(x0, y0, x1, y1, lgfx::color888(0, 0, B4)); // dark blue
+                // drawSmoothLine creates artifacts
+                backbuffer.drawLine(x0, y0, x1, y1, lgfx::color888(0, 0, B4)); // dark blue
             }
             x0 = x1;
             y0 = y1;

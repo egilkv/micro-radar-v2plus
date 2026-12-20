@@ -34,37 +34,48 @@ const lgfx::v1::GFXfont* Font::weather(int size) {
 
 const char32_t Font::weatherGlyph(int wmoCode, bool isDay) {
     // BUG: table instead to save code
-    switch (wmoCode) {
-        case 0:  return isDay ? 0xF00D : 0xF02E; // Clear sky
-        case 1:  return isDay ? 0xF00C : 0xF081; // Mainly clear
-        case 2:  return isDay ? 0xF002 : 0xF086; // Partly cloudy
-        case 3:  return 0xF013;                  // Overcast
-        case 45:
-        case 48: return isDay ? 0xF003 : 0xF04A; // Fog
-        case 51:
-        case 53:
-        case 55: return isDay ? 0xF00B : 0xF02B; // Drizzle
-        case 56:
-        case 57: return isDay ? 0xF006 : 0xF026; // Freezing drizzle
-        case 61:
-        case 63:
-        case 65: return isDay ? 0xF008 : 0xF028; // Rain
-        case 66:
-        case 67: return isDay ? 0xF0B2 : 0xF0B4; // Freezing rain
-        case 71:
-        case 73:
-        case 75: return isDay ? 0xF00A : 0xF02A; // Snow fall
-        case 77: return 0xF076;                  // Snow grains
-        case 80:
-        case 81:
-        case 82: return isDay ? 0xF009 : 0xF029; // Rain showers
-        case 85:
-        case 86: return isDay ? 0xF00A : 0xF02A; // Snow showers
-        case 95: return isDay ? 0xF010 : 0xF02D; // Thunderstorm
-        case 96:
-        case 99: return isDay ? 0xF00E : 0xF02C; // Thunderstorm with hail
-        default: return 0xF07B;                  // N/A fallback
-    }
+    struct Code { 
+        int code; 
+        unsigned short day; 
+        unsigned short night; 
+        const char *text;
+    };
+    static const struct Code table[] = {
+        {  0, 0xF00D , 0xF02E, "Clear sky" }, // Clear sky
+        {  1, 0xF00C , 0xF081, "Mainly clear" }, // Mainly clear
+        {  2, 0xF002 , 0xF086, "Partly cloudy" }, // Partly cloudy
+        {  3, 0xF013 , 0xF013, "Overcast" }, // Overcast
+        { 45, 0xF003 , 0xF04A, "Fog" },
+        { 48, 0xF003 , 0xF04A, "Depositing rime fog" }, // Fog
+        { 51, 0xF00B , 0xF02B, "Light drizzle" }, // Light drizzle
+        { 53, 0xF00B , 0xF02B, "Moderate drizzle" },
+        { 55, 0xF00B , 0xF02B, "Dense drizzle" },
+        { 56, 0xF006 , 0xF026, "Light freezing drizzle" },
+        { 57, 0xF006 , 0xF026, "Dense freezing drizzle" }, // Drizzle
+        { 61, 0xF008 , 0xF028, "Slight rain" },
+        { 63, 0xF008 , 0xF028, "Moderate rain" },
+        { 65, 0xF008 , 0xF028, "Heavy rain" }, // Rain
+        { 66, 0xF0B2 , 0xF0B4, "Light freezing rain" },
+        { 67, 0xF0B2 , 0xF0B4, "Heavy freezing rain" }, // Freezing rain
+        { 71, 0xF00A , 0xF02A, "Slight snowfall" },
+        { 73, 0xF00A , 0xF02A, "Moderate snowfall" },
+        { 75, 0xF00A , 0xF02A, "Heavy snowfall" }, // Snow fall
+        { 77, 0xF076 , 0xF076, "Snow grains" }, // Snow grains
+        { 80, 0xF009 , 0xF029, "Slight rain showers" },
+        { 81, 0xF009 , 0xF029, "Moderate rain showers" },
+        { 82, 0xF009 , 0xF029, "Violent rain showers" }, // Rain showers
+        { 85, 0xF00A , 0xF02A, "Slight snow showers" },
+        { 86, 0xF00A , 0xF02A, "Heavy snow showers" }, // Snow showers
+        { 95, 0xF010 , 0xF02D, "Thunderstorm" }, // Thunderstorm
+        { 96, 0xF00E , 0xF02C, "Thunderstorm with slight hail" },
+        { 97, 0xF00E , 0xF02C, "Heavy thunderstorm" },
+        { 99, 0xF00E , 0xF02C, "Thunderstorm with heavy hail" }, // Thunderstorm with hail
+        { -1, 0xF07B , 0xF07B, nullptr }
+    };
+    // BUG: binary search would be quicker
+    const struct Code *p = table;
+    while (p->code >= 0 && p->code != wmoCode) ++p;
+    return isDay ? p->day : p->night;
 }
 
 String Font::glyphToUtf8(char32_t cp) {

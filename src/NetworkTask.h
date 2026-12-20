@@ -71,7 +71,7 @@ class NetworkTask {
 
     volatile struct Weather *getWeather(int day = 0) {
         // BUG: should be protected, and make a copy
-        if (weather[day].time == 0) return nullptr;
+        if (weather[day].mday == 0) return nullptr;
         return &weather[day];
     }
 
