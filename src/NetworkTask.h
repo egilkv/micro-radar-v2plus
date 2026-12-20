@@ -7,6 +7,7 @@
 #include "Types.h"
 #include "models/TrackedAircraft.h"
 #include "OpenSkyAuthTokenHandler.h"
+#include "models/Weather.h"
 
 class NetworkTask {
   private:
@@ -22,6 +23,9 @@ class NetworkTask {
     std::map<long, TrackedAircraft> stagedAircraft;
     volatile bool newAircraftReady = false;
     volatile bool newUpdatePos = false;
+
+    volatile struct Weather weather = { 0 };
+    volatile Timestamp weatherNext; // next request
 
     HttpRequestManager& http;
     OpenSkyAuthTokenHandler& authHandler;
@@ -41,7 +45,7 @@ class NetworkTask {
   public:
 	NetworkTask(HttpRequestManager& httpManager, OpenSkyAuthTokenHandler& auth) 
               : http(httpManager), authHandler(auth) {
-
+        weatherNext = millis()+ 30*1000L; // next request, 30 seconds
     }
 
 	~NetworkTask() {}
@@ -63,6 +67,12 @@ class NetworkTask {
         enabled = yes;
     }
 
+    volatile struct Weather *getWeather() {
+        // BUG: should be protected, and make a copy
+        if (weather.time == 0) return nullptr;
+        return &weather;
+    }
+
     // do this before start and when needed
     void OpenskyConfig(const String id, const String secret, LonLat mn, LonLat mx) {
         // calculate how often we can call OpenSky API before being rate limited
@@ -82,6 +92,7 @@ class NetworkTask {
 
         lonlat_min = mn;
         lonlat_max = mx;
+
     }
 
     // do this only once

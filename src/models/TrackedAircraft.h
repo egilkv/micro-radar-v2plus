@@ -143,6 +143,10 @@ struct AircraftList {
         return current < 0 && list.empty();
     }
 
+    int Size() {
+        return list.size();
+    }
+
     bool IsCurrent(const long icao) {
         return current == icao;
     }

@@ -4,6 +4,7 @@
 
 #include "AircraftManager.h"
 #include "Screen.h"
+//
 #include <cmath>
 
 #if HAVE_MAP
@@ -131,6 +132,48 @@ void AircraftManager::Update()
     }
 }
 
+void AircraftManager::DrawStatus(LGFX_Sprite &backbuffer)
+{
+    backbuffer.fillScreen(TFT_BLACK);
+
+    // Outer circular frame
+    //backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, SCREEN_OUTER-1, lgfx::color888(0, 200, 0));
+
+    // digital clock  
+    String clock = stats.Time2str(millis());
+    backbuffer.setTextColor(lgfx::color888(0, G7, 0));
+    backbuffer.drawCenterString(clock, SCREEN_CENTRE, SCREEN_CENTRE-80, Font::find(24));
+    // BUG: what about date and so on
+
+    backbuffer.setTextColor(lgfx::color888(0, G7, 0));
+    backbuffer.drawCenterString("Aircraft now: " + String(trackedAircraft.size()), 
+                    SCREEN_CENTRE, SCREEN_CENTRE+90, Font::find(10));
+#if 0
+    backbuffer.drawCenterString("Total: " + stats.Get("STAT_TOTAL"), 
+                    SCREEN_CENTRE, SCREEN_CENTRE, Font::find(8));
+    backbuffer.drawCenterString("Closest: " + stats.Get("STAT_CLOSEST"), 
+                    SCREEN_CENTRE, SCREEN_CENTRE+15, Font::find(8));
+#endif
+    volatile struct Weather *wp = network.getWeather();
+
+    backbuffer.drawCenterString(Font::glyphToUtf8(Font::weatherGlyph(wp ? wp->code : -1, wp ? wp->isDay : 1)), 
+                    SCREEN_CENTRE, SCREEN_CENTRE-40, Font::weather(18));
+    if (wp) {
+        if (wp->temp >= -273)
+        backbuffer.drawCenterString(String(wp->temp, 1) + " C", 
+                    SCREEN_CENTRE, SCREEN_CENTRE-40+50, Font::find(12));
+        if (wp->wind >= 0)
+        backbuffer.drawCenterString(String(wp->wind/3.6f, 0) + " m/s", // BUG: units 
+                    SCREEN_CENTRE, SCREEN_CENTRE-40+50+20, Font::find(12));  
+        if (wp->rain >= 0)
+        backbuffer.drawCenterString(String(wp->rain, 0) + " mm rain", 
+                    SCREEN_CENTRE, SCREEN_CENTRE-40+50+2*20, Font::find(12));  
+        else if (wp->prec >= 0)
+        backbuffer.drawCenterString(String(wp->prec, 0) + " mm prec.", 
+                    SCREEN_CENTRE, SCREEN_CENTRE-40+50+2*20, Font::find(12));          
+    }
+}
+
 void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
 {
     backbuffer.fillScreen(TFT_BLACK);
@@ -142,11 +185,8 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
     if (trackedAircraft.empty()) {
         if (!Shown.IsEmpty()) {
             Shown.Clear();
-            currentScreen = SCREEN_RADAR;
-        } else {
-            backbuffer.setTextColor(lgfx::color888(0, G7, 0));
-            backbuffer.drawCenterString("NO AIRCRAFT", SCREEN_CENTRE, SCREEN_CENTRE-10, Font::find(18));
         }
+        currentScreen = SCREEN_RADAR; // end of list, return to radar view
         return;
     }
 
@@ -219,27 +259,20 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
 
 void AircraftManager::DrawClock(LGFX_Sprite &backbuffer) const
 {
-#if 0 // digital clock  
-    String clock = stats.Time2str(millis());
-    // BUG: we should keep it currect with NTP and mayve show digital time in UTC?
-    backbuffer.setTextColor(lgfx::color888(0, G2, 0));
-    backbuffer.drawCenterString(clock, SCREEN_CENTRE, SCREEN_CENTRE-60, Font::find(24));
-#endif
-
     float secs = 0;
     short mday = 0;
     backbuffer.fillScreen(TFT_BLACK);
     std::pair<short, short> hm = stats.Time2hms(0, &secs, &mday);
 
     float secAngle = secs * 360.0f / 60.0f; 
-    float minAngle = hm.second * 360.0f / 60.0f + secAngle / 60.0f; 
-    float hourAngle = (hm.first % 12) * 360.0f / 12.0f + minAngle / 60.0f; 
+    float minAngle = (hm.second * 360.0f + secAngle) / 60.0f; 
+    float hourAngle = ((hm.first % 12) * 360.0f + minAngle) / 12.0f; 
 
     // ticks
     for (int m = 0; m < 60; ++m) {
         DrawClockHand(backbuffer, m * 360.0f / 60.0f, 
             m%5 == 0 ? 0.75f : 0.93f, 1.0f, 
-            m%5 == 0 ? 2.0f : 0.7f, lgfx::color888(0, G3, B2)); 
+            m%5 == 0 ? 2.0f : 0.8f, lgfx::color888(0, G3, B2)); 
     }
 
     // date
@@ -280,6 +313,25 @@ void AircraftManager::KeyClick(enum key k)
     if (k == KEY_HIT) latestKeypress = millis();
 
     switch (currentScreen) {
+    case SCREEN_STATUS:
+        switch (k) { 
+        case KEY_HIT:
+            // ignore
+            break;
+        case KEY_LONG:
+            Shown.Clear();
+            currentScreen = SCREEN_CLOCK;
+            key_ignore = true;
+            return;
+        case KEY_SHORT:
+            currentScreen = SCREEN_DETAILS;
+            Shown.Next();
+            return;
+        case KEY_HELD:  
+            break;
+        }
+        break;
+
     case SCREEN_DETAILS:
         switch (k) { 
         case KEY_HIT:
@@ -320,7 +372,7 @@ void AircraftManager::KeyClick(enum key k)
             break;
         case KEY_SHORT:
             if (!key_ignore) {
-                currentScreen = SCREEN_DETAILS;
+                currentScreen = SCREEN_STATUS;
                 Shown.Clear();
             }
             break;
@@ -355,6 +407,9 @@ bool AircraftManager::CanSweep() const
 void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
 {
     switch (currentScreen) {
+    case SCREEN_STATUS:
+        DrawStatus(backbuffer);
+        return;
     case SCREEN_DETAILS:
         DrawDetails(backbuffer);
         return;

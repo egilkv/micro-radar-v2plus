@@ -9,6 +9,86 @@ void NetworkTask::Main(void* param)
     std::map<long, TrackedAircraft> localAircraft;
 
     while (true) {
+        Timestamp now2 = millis();
+        if (now2 >= self->weatherNext) {
+            Serial.printf("[WR] next=%lu now=%lu", self->weatherNext, now2);
+            self->weatherNext = now2 + 15*60*1000L; // BUG: next one in 15 mins
+            Serial.printf(" new=%lu\n", self->weatherNext);
+#if 1             
+            // example:
+            //   https://api.open-meteo.com/v1/forecast?
+            //   latitude=60&
+            //   longitude=10&
+            //   hourly=temperature_2m,weather_code,precipitation&
+            //   current=precipitation,rain,is_day
+            std::vector<std::pair<String, String>> headers = {};
+            HttpResult result = self->http.Get(
+                    "https://api.open-meteo.com/v1/forecast",
+                    {
+                    {"latitude", String((self->lonlat_min.second+self->lonlat_max.second)/2, 4)},
+                    {"longitude", String((self->lonlat_min.first+self->lonlat_max.first)/2, 4)},
+                    {"current", "temperature_2m,wind_speed_10m,weather_code,precipitation,rain,is_day"}
+                    },
+                    headers
+                );
+            if (result.success && result.statusCode == 200) {
+                JsonDocument doc;
+                DeserializationError err = deserializeJson(doc, result.response);
+                if (!err) {
+                    self->weather.code = doc["current"]["weather_code"] | -1; // WMO weather code (e.g., 0 = clear, 61 = rain)
+                    self->weather.temp = doc["current"]["temperature_2m"] | -274.0f;
+                    self->weather.wind = doc["current"]["wind_speed_10m"] | -1.0f;
+                    self->weather.prec = doc["current"]["precipitation"] | -1.0f; // BUG: have fallback
+                    self->weather.rain = doc["current"]["rain"] | -1.0f;
+                    self->weather.isDay = doc["current"]["is_day"] | 1;
+                    self->weather.time = now2;
+                    String time = doc["current"]["time"] | "n/a";
+
+                    Serial.printf("[WR] %s Temp: %.1f C | Wind: %.1f km/h | Rain: %.1f | Code: %d\n", 
+                        time.c_str(), self->weather.temp, self->weather.wind, self->weather.rain, self->weather.code);
+                } else {
+                    Serial.printf("[WR] err %d\n");
+                }
+            } else {
+                Serial.printf("[WR] HTTP error: %d\n", result.statusCode);
+            }
+#else // MET.NO is 30 Kbytes and does not work as is
+           std::vector<std::pair<String, String>> headers = {};
+            HttpResult result = self->http.Get(
+                    "https://api.met.no/weatherapi/locationforecast/2.0/compact",
+                    {
+                    {"lat", String((self->lonlat_min.second+self->lonlat_max.second)/2, 4)},
+                    {"lon", String((self->lonlat_min.first+self->lonlat_max.first)/2, 4)}
+                    },
+                    headers
+                );
+            if (result.success && result.statusCode == 200) {
+                JsonDocument filter; 
+                filter["properties"]["timeseries"][0]["time"] = true;
+                filter["properties"]["timeseries"][0]["data"]["instant"]["details"]["air_temperature"] = true;
+                filter["properties"]["timeseries"][0]["data"]["instant"]["details"]["wind_speed"] = true;
+                filter["properties"]["timeseries"][0]["data"]["next_1_hours"]["summary"]["symbol_code"] = true;
+
+                JsonDocument doc;
+                DeserializationError err = deserializeJson(doc, result.response, DeserializationOption::Filter(filter));
+                if (!err) {
+                    auto first = doc["properties"]["timeseries"][0];
+                    const char* t = first["time"];
+                    float temp = first["data"]["instant"]["details"]["air_temperature"];
+                    float wind = first["data"]["instant"]["details"]["wind_speed"];
+                    const char* sym = first["data"]["next_1_hours"]["summary"]["symbol_code"];
+
+                    Serial.printf("[WR] %s | %.1f C | wind %.1f m/s | %s\n", t, temp, wind, sym ? sym : "n/a");
+                } else {
+                    Serial.printf("[WR] err %d\n")
+                }
+            } else {
+                Serial.printf("HTTP error: %d\n", result.statusCode);
+            }
+#endif
+        }
+
+
         if (!self->enabled) {
             vTaskDelay(pdMS_TO_TICKS(500)); // wait for half a second, then try again
             continue;
@@ -40,6 +120,7 @@ void NetworkTask::Main(void* param)
         if (!result.success || result.statusCode != 200) {
             Serial.printf("[NET] Failed, heap=%lu: ", freeheap);
             Serial.println(result.success ? String(result.statusCode) : result.errorMessage);
+            // BUG: should pause before next attempt
             continue;
         }
 
@@ -50,7 +131,6 @@ void NetworkTask::Main(void* param)
         int onground = 0;
         int newones = 0;
         int disappeared = 0;
-
         {
             JsonDocument doc;
             deserializeJson(doc, result.response);

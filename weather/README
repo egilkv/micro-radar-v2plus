@@ -1,0 +1,13 @@
+
+Weather fonts are from
+https://github.com/erikflowers/weather-icons/blob/master/font/weathericons-regular-webfont.ttf
+
+Fontconvert is built by checking out Adafruit-GFX-Library, then go to its rooot and:
+	sudo apt install build-essential libfreetype6-dev
+	cd fontcovert
+	make
+
+Convert Truetype by:
+	../../Adafruit-GFX-Library/fontconvert/fontconvert \
+	      weathericons-regular-webfont.ttf 24 61440 61675 \
+	      > ../include/weathericons24pt.h

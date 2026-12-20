@@ -1,3 +1,4 @@
+Dont use std::string nor std::sin
 
 Show status display in order of who is nearest... Also display distance
 
@@ -7,11 +8,15 @@ Have a way of showing or quicly switching back to clock when in radar mode. Perh
 
 Possibly do not use swipe reveal mode whe nwaking up from timeout.
 
+We should keep clock currect with NTP and maybe show digital time in UTC?
+
 Show military in a way that also shows altitude code. Also, show helicopters as an X?
 
 Display often gets very crowded with overlapping text. 
 Find good way of dealing with this, for instance by checking against
 the screen surface used by other aircraft.
+
+Obey units for weather
 
 Rationalize length of case screws and inserts.
 
@@ -64,3 +69,12 @@ https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/tools/idf
 Backlight control PWM is configured in LGFX.h but we do not seem to use it.
 
 Edit profont.c to include only the ones we use
+
+Weater codes are:
+• Clear & clouds: 0 clear sky; 1, 2, 3 mainly clear, partly cloudy, and overcast.
+• Fog: 45 fog; 48 depositing rime fog.
+• Drizzle: 51, 53, 55 light, moderate, and dense drizzle; 56, 57 light and dense freezing drizzle.
+• Rain: 61, 63, 65 slight, moderate, and heavy rain; 66, 67 light and heavy freezing rain.
+• Snow: 71, 73, 75 slight, moderate, and heavy snow fall; 77 snow grains.
+• Showers: 80, 81, 82 slight, moderate, and violent rain showers; 85, 86 slight and heavy snow showers.
+• Thunderstorms: 95 thunderstorm (slight or moderate); 96, 99 thunderstorm with slight and heavy hail.

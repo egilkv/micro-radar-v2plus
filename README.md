@@ -326,6 +326,7 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 > - **Closest aircraft** to origin shown in statistics page.
 > - **Quick start** on power up, displays aircraft after just a few seconds.
 > - **Screen timeout** function that switches to a clock screen after a certain time of inactivty. Clicking the key will return to radar mode. Fetching of targets is disabled in clock mode.
+> - **Current weather** shown in a status screen.
 > - Briefly shows assigned **IP address** on power up.
 > - Add **larger fonts** for various functions.
 > - **Reduced dynamic memory usage** by refactoring. 
@@ -368,3 +369,5 @@ Nicholas Baron-Morgan did a fork of [AnthonySturdy/micro-radar](https://github.c
 > Documentation on the integrated module from the manufacturer: https://spotpear.com/index/product/detail/id/1250.html
 
 > JSON heapless parsing from https://github.com/tharushaudana/esp-idf-heapless-json-stream-parser
+
+> Weather icons are from https://github.com/erikflowers/weather-icons/blob/master/font/weathericons-regular-webfont.ttf

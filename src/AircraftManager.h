@@ -37,6 +37,7 @@ private:
     // dealing with screen modes
     enum ScreenMode {
         SCREEN_RADAR,
+        SCREEN_STATUS,
         SCREEN_DETAILS,
         SCREEN_CLOCK
     };
@@ -62,6 +63,7 @@ private:
     NetworkTask& network;
     LGFX& tft;
 
+    void DrawStatus(LGFX_Sprite &backbuffer); // page showing status
     void DrawDetails(LGFX_Sprite &backbuffer); // page showing aircraft details
     void DrawClockHand(LGFX_Sprite &backbuffer, float angle, float start, float end, float width, unsigned long col) const;
     void DrawClock(LGFX_Sprite &backbuffer) const;
