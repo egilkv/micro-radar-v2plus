@@ -27,7 +27,10 @@ void NetworkTask::Main(void* param)
                     {
                     {"latitude", String((self->lonlat_min.second+self->lonlat_max.second)/2, 4)},
                     {"longitude", String((self->lonlat_min.first+self->lonlat_max.first)/2, 4)},
-                    {"current", "temperature_2m,wind_speed_10m,weather_code,precipitation,rain,is_day"}
+                    {"timezone", "auto"},
+                    {"forecast_days", String(WDAYS)},
+                    {"current", "weather_code,temperature_2m,wind_speed_10m,precipitation,rain,is_day"},
+                    {"daily", "weather_code,temperature_2m_min,temperature_2m_max,wind_speed_10m_max,precipitation_sum"}
                     },
                     headers
                 );
@@ -35,17 +38,25 @@ void NetworkTask::Main(void* param)
                 JsonDocument doc;
                 DeserializationError err = deserializeJson(doc, result.response);
                 if (!err) {
-                    self->weather.code = doc["current"]["weather_code"] | -1; // WMO weather code (e.g., 0 = clear, 61 = rain)
-                    self->weather.temp = doc["current"]["temperature_2m"] | -274.0f;
-                    self->weather.wind = doc["current"]["wind_speed_10m"] | -1.0f;
-                    self->weather.prec = doc["current"]["precipitation"] | -1.0f; // BUG: have fallback
-                    self->weather.rain = doc["current"]["rain"] | -1.0f;
-                    self->weather.isDay = doc["current"]["is_day"] | 1;
-                    self->weather.time = now2;
+                    self->weather[0].code = doc["current"]["weather_code"] | -1; // WMO weather code (e.g., 0 = clear, 61 = rain)
+                    self->weather[0].temp_min = self->weather[0].temp_max = doc["current"]["temperature_2m"] | -274.0f;
+                    self->weather[0].wind = doc["current"]["wind_speed_10m"] | -1.0f;
+                    self->weather[0].prec = doc["current"]["precipitation"] | -1.0f;
+                    self->weather[0].isDay = doc["current"]["is_day"] | 1;
+                    self->weather[0].time = now2; // BUG: not used
+                    for (int d=1; d <= WDAYS; ++d) {
+                        self->weather[d].code = doc["daily"]["weather_code"][d-1] | -1;
+                        self->weather[d].temp_min = doc["daily"]["temperature_2m_min"][d-1] | -274.0f;
+                        self->weather[d].temp_max = doc["daily"]["temperature_2m_max"][d-1] | -274.0f;
+                        self->weather[d].wind = doc["daily"]["wind_speed_10m_max"][d-1] | -1.0f;
+                        self->weather[d].prec = doc["daily"]["precipitation_sum"][d-1] | -1.0f;
+                        self->weather[d].isDay = 1;
+                        self->weather[d].time = now2;
+                    }
                     String time = doc["current"]["time"] | "n/a";
-
-                    Serial.printf("[WR] %s Temp: %.1f C | Wind: %.1f km/h | Rain: %.1f | Code: %d\n", 
-                        time.c_str(), self->weather.temp, self->weather.wind, self->weather.rain, self->weather.code);
+                    for (int d=0; d <= WDAYS; ++d)
+                    Serial.printf("[WR] %s Temp: %.1f C | Wind: %.1f km/h | Rain: %.1f mm | Code: %d\n", 
+                        time.c_str(), self->weather[d].temp_min, self->weather[d].wind, self->weather[d].prec, self->weather[d].code);
                 } else {
                     Serial.printf("[WR] err %d\n");
                 }

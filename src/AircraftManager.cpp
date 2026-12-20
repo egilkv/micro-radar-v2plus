@@ -4,7 +4,6 @@
 
 #include "AircraftManager.h"
 #include "Screen.h"
-//
 #include <cmath>
 
 #if HAVE_MAP
@@ -142,11 +141,11 @@ void AircraftManager::DrawStatus(LGFX_Sprite &backbuffer)
     // digital clock  
     String clock = stats.Time2str(millis());
     backbuffer.setTextColor(lgfx::color888(0, G7, 0));
-    backbuffer.drawCenterString(clock, SCREEN_CENTRE, SCREEN_CENTRE-80, Font::find(24));
+    backbuffer.drawCenterString(clock, SCREEN_CENTRE, SCREEN_CENTRE-90, Font::find(24));
     // BUG: what about date and so on
 
     backbuffer.setTextColor(lgfx::color888(0, G7, 0));
-    backbuffer.drawCenterString("Aircraft now: " + String(trackedAircraft.size()), 
+    backbuffer.drawCenterString("Aircraft: " + String(trackedAircraft.size()), 
                     SCREEN_CENTRE, SCREEN_CENTRE+90, Font::find(10));
 #if 0
     backbuffer.drawCenterString("Total: " + stats.Get("STAT_TOTAL"), 
@@ -154,25 +153,34 @@ void AircraftManager::DrawStatus(LGFX_Sprite &backbuffer)
     backbuffer.drawCenterString("Closest: " + stats.Get("STAT_CLOSEST"), 
                     SCREEN_CENTRE, SCREEN_CENTRE+15, Font::find(8));
 #endif
-    volatile struct Weather *wp = network.getWeather();
+    for (int d=0; d <= WDAYS; ++d)
+        DrawWeatherDay(backbuffer, d, SCREEN_CENTRE-55 + d*45) ;
+}
 
-    backbuffer.drawCenterString(Font::glyphToUtf8(Font::weatherGlyph(wp ? wp->code : -1, wp ? wp->isDay : 1)), 
-                    SCREEN_CENTRE, SCREEN_CENTRE-40, Font::weather(18));
+void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int y) 
+{
+    volatile struct Weather *wp = network.getWeather(day);
+    backbuffer.drawString(Font::glyphToUtf8(Font::weatherGlyph(wp ? wp->code : -1, wp ? wp->isDay : 1)), 
+                    SCREEN_CENTRE-95, y, Font::weather(18));
+    y += 17;
     if (wp) {
-        if (wp->temp >= -273)
-        backbuffer.drawCenterString(String(wp->temp, 1) + " C", 
-                    SCREEN_CENTRE, SCREEN_CENTRE-40+50, Font::find(12));
-        if (wp->wind >= 0)
+        if (wp->temp_max > -274.0f) {
+            if (wp->temp_min == wp->temp_max) // BUG: not perfect
+                backbuffer.drawCenterString(String(wp->temp_max, 1) + " C", // BUG: degrees sign
+                    SCREEN_CENTRE-20, y, Font::find(12));
+            else 
+                backbuffer.drawCenterString(String(wp->temp_min, 0) + " /" + String(wp->temp_max,0) + " C", 
+                    SCREEN_CENTRE-20, y, Font::find(12));
+        }
+        if (wp->wind >= 0.0f)
         backbuffer.drawCenterString(String(wp->wind/3.6f, 0) + " m/s", // BUG: units 
-                    SCREEN_CENTRE, SCREEN_CENTRE-40+50+20, Font::find(12));  
-        if (wp->rain >= 0)
-        backbuffer.drawCenterString(String(wp->rain, 0) + " mm rain", 
-                    SCREEN_CENTRE, SCREEN_CENTRE-40+50+2*20, Font::find(12));  
-        else if (wp->prec >= 0)
-        backbuffer.drawCenterString(String(wp->prec, 0) + " mm prec.", 
-                    SCREEN_CENTRE, SCREEN_CENTRE-40+50+2*20, Font::find(12));          
+                    SCREEN_CENTRE-20+50, y, Font::find(12));    
+       if (wp->prec >= 0.0f)
+        backbuffer.drawCenterString(String(wp->prec, 0) + " mm", 
+                    SCREEN_CENTRE-20+50+50, y, Font::find(12));          
     }
 }
+
 
 void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
 {
@@ -275,6 +283,11 @@ void AircraftManager::DrawClock(LGFX_Sprite &backbuffer) const
             m%5 == 0 ? 2.0f : 0.8f, lgfx::color888(0, G3, B2)); 
     }
 
+    // weather icon
+    volatile struct Weather *wp = network.getWeather();
+    backbuffer.setTextColor(lgfx::color888(0, G3, B2));
+    if (wp) backbuffer.drawCenterString(Font::glyphToUtf8(Font::weatherGlyph(wp->code, wp->isDay)), 
+                    SCREEN_CENTRE, SCREEN_CENTRE-75, Font::weather(18));
     // date
     auto tdat = backbuffer.getTextDatum();
     backbuffer.setTextColor(lgfx::color888(0, G4, B2));

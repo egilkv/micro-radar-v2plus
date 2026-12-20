@@ -9,6 +9,8 @@
 #include "OpenSkyAuthTokenHandler.h"
 #include "models/Weather.h"
 
+#define WDAYS 2 // weather forecast days
+
 class NetworkTask {
   private:
     String openskyId;
@@ -24,7 +26,7 @@ class NetworkTask {
     volatile bool newAircraftReady = false;
     volatile bool newUpdatePos = false;
 
-    volatile struct Weather weather = { 0 };
+    volatile struct Weather weather[1+WDAYS];
     volatile Timestamp weatherNext; // next request
 
     HttpRequestManager& http;
@@ -45,7 +47,7 @@ class NetworkTask {
   public:
 	NetworkTask(HttpRequestManager& httpManager, OpenSkyAuthTokenHandler& auth) 
               : http(httpManager), authHandler(auth) {
-        weatherNext = millis()+ 30*1000L; // next request, 30 seconds
+        weatherNext = millis()+ 0*1000L; // first request after 0 seconds
     }
 
 	~NetworkTask() {}
@@ -67,10 +69,10 @@ class NetworkTask {
         enabled = yes;
     }
 
-    volatile struct Weather *getWeather() {
+    volatile struct Weather *getWeather(int day = 0) {
         // BUG: should be protected, and make a copy
-        if (weather.time == 0) return nullptr;
-        return &weather;
+        if (weather[day].time == 0) return nullptr;
+        return &weather[day];
     }
 
     // do this before start and when needed

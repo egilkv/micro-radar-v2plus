@@ -3,11 +3,12 @@
 
 #include "adobex11font.h"
 
-#include "weathericons18pt.h" 
+#include "weathericons16pt.h" 
 
 // 08, 10, 12, 14, 18, 24
 static const lgfx::U8g2font font08( u8g2_font_helvR08_tr );
 static const lgfx::U8g2font font10( u8g2_font_helvR10_tr );
+static const lgfx::U8g2font font12( u8g2_font_helvR12_tr );
 static const lgfx::U8g2font font18( u8g2_font_helvR18_tr );
 static const lgfx::U8g2font font24( u8g2_font_helvR24_tr );
 
@@ -16,6 +17,8 @@ const lgfx::U8g2font* Font::find(int size) {
         return &font24;
     } else if (size >= 18) {
         return &font18;
+    } else if (size >= 12) {
+        return &font12;
     } else if (size >= 10) {
         return &font10;
     } else if (size >= 8) {
@@ -26,8 +29,7 @@ const lgfx::U8g2font* Font::find(int size) {
 }
 
 const lgfx::v1::GFXfont* Font::weather(int size) { 
-    //return &weather12;
-    return &weathericons_regular_webfont18pt8b;
+    return &weathericons_regular_webfont16pt8b;
 }
 
 const char32_t Font::weatherGlyph(int wmoCode, bool isDay) {
