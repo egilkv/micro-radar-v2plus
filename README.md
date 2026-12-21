@@ -26,11 +26,11 @@ The box is powered by any USB-C wall wart, and needs a WiFi connection.
 
 There are two harware variants, A and B.
 
-Variant A is a ESP32-C3 module with an integrated 240x240 IPS screen. No soldering required. The module does all the heavy lifting.
+**Variant A** is an ESP32-C3 module with an integrated 240x240 IPS screen. No soldering required. The module does all the heavy lifting.
 
-Variant B is an ESP32-C3 Super Mini board connected to a separate screen board. It is essentially the same, with some pro and cons compared to variant A.
+**Variant B** is an ESP32-C3 Super Mini board connected to a separate screen board. It is essentially the same, with some pro and cons compared to variant A.
 
-The case is 3D printed. Dark grey PLA filament was used for the print, but any colour will work just fine and other types of filament too.
+The case is 3D printed, so you need a 3D printer or you can have someone print for you. Dark grey PLA filament was used for the print, but any colour will work just fine and other types of filament too.
 
 ### Tools needed
 
@@ -134,7 +134,7 @@ Before clamping it down with the spacers, **make sure the antenna is attached to
 
 ### Step 5: Final assembly
 
-Variant A:
+#### Variant A
 
 **You'll need:** USB-C ribbon extension cable, 4x7mm M2 screws, optional rubber feet
 
@@ -148,7 +148,7 @@ If you like, remove the supports from the bottom and insert rubber feet.
 
 <img width="400" alt="IMG_7924" src="https://github.com/user-attachments/assets/fdeb69f2-ec0d-441e-95ca-abd7523f7c61" />
 
-Variant B:
+#### Variant B
 
 Connect the display module to the processor board as follows:
 - VCC to 5V
