@@ -8,7 +8,7 @@
   <img src="radar_latest.png" alt="micro radar v2" width="400"/>
 </p>
 <p align=center>
-  <a href="#prerequisites_for_building_your_own">PREREQUISITES</a> - <a href="#assembly">ASSEMBLY</a> - <a href="#usage">USAGE</a> - <a href="#faq">FAQ</a> - <a href="#change_history">History</a>
+  <a href="#prerequisites_for building your own">PREREQUISITES</a> - <a href="#assembly">ASSEMBLY</a> - <a href="#usage">USAGE</a> - <a href="#faq">FAQ</a> - <a href="#change history">CHANGES</a>
 </p>
 
 
