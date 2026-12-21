@@ -1,3 +1,5 @@
+Improve temp min/max display, it will overflow the column as is
+
 Dont use std::string nor std::sin
 
 Show status display in order of who is nearest... Also display distance

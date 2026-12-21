@@ -131,6 +131,8 @@ void AircraftManager::Update()
     }
 }
 
+#define WR_COL 46 // column width
+
 void AircraftManager::DrawStatus(LGFX_Sprite &backbuffer)
 {
     backbuffer.fillScreen(TFT_BLACK);
@@ -146,13 +148,13 @@ void AircraftManager::DrawStatus(LGFX_Sprite &backbuffer)
     snprintf(buf, sizeof(buf), "%02d:%02d", hm.first, hm.second);
     backbuffer.setTextColor(lgfx::color888(0, G7, 0));
     backbuffer.drawCenterString(buf, SCREEN_CENTRE, SCREEN_CENTRE-110, Font::find(24));
-    snprintf(buf, sizeof(buf), "%04d.%02d.%02d %03s", year, mon, mday, days[wday]);
-    backbuffer.drawCenterString(buf, SCREEN_CENTRE, SCREEN_CENTRE-110+34, Font::find(12));
+    snprintf(buf, sizeof(buf), "%03s %04d.%02d.%02d", days[wday], year, mon, mday);
+    backbuffer.drawCenterString(buf, SCREEN_CENTRE, SCREEN_CENTRE-110+36, Font::find(14));
     // BUG: what about date and so on
 
     backbuffer.setTextColor(lgfx::color888(0, G7, 0));
     backbuffer.drawCenterString("Aircraft: " + String(trackedAircraft.size()), 
-                    SCREEN_CENTRE, SCREEN_CENTRE+90, Font::find(10));
+                    SCREEN_CENTRE, SCREEN_CENTRE+94, Font::find(14));
 #if 0
     backbuffer.drawCenterString("Total: " + stats.Get("STAT_TOTAL"), 
                     SCREEN_CENTRE, SCREEN_CENTRE, Font::find(8));
@@ -160,46 +162,47 @@ void AircraftManager::DrawStatus(LGFX_Sprite &backbuffer)
                     SCREEN_CENTRE, SCREEN_CENTRE+15, Font::find(8));
 #endif
     for (int d=0; d <= WDAYS; ++d)
-        DrawWeatherDay(backbuffer, d, SCREEN_CENTRE-52*3/2 + d*52);
-    DrawWeatherDay(backbuffer, -1, SCREEN_CENTRE-52*3/2 + (WDAYS+1)*52); // show units
+        DrawWeatherDay(backbuffer, d, SCREEN_CENTRE+5-WR_COL*(WDAYS+1)/2 + d*WR_COL);
+    DrawWeatherDay(backbuffer, -1, SCREEN_CENTRE+5-WR_COL*(WDAYS+1)/2 + (WDAYS+1)*WR_COL); // show units
 }
 
 void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int x) 
 {
-    int y = SCREEN_CENTRE-43;
+    int y0 = SCREEN_CENTRE-46;
+    int y = y0;
     volatile struct Weather *wp = nullptr;
-    if (day >= 0) {
-        backbuffer.drawLine(x + 52/2, y, x + 52/2, y + 38 + 4 * 20);  
+    if (day >= 0) { 
         wp = network.getWeather(day);
         if (wp) backbuffer.drawCenterString(day > 0 ? String(wp->mday) : String("Now"), 
-                x, y, Font::find(12));
+                x, y, Font::find(10));
         backbuffer.drawCenterString(Font::glyphToUtf8(Font::weatherGlyph(wp ? wp->code : -1, wp ? wp->isDay : 1)), 
-                    x, y+20, Font::weather(18));      
+                    x, y+18, Font::weather(18));      
     }
-    y += 20+45;
+    y += 18+45;
    
     if (wp && wp->temp_max > -274.0f) {
         if (wp->temp_min == wp->temp_max) // BUG: not perfect
             backbuffer.drawCenterString(String(wp->temp_max, 1),
-                x, y, Font::find(12));
+                x, y, Font::find(14));
         else 
-            backbuffer.drawCenterString(String(wp->temp_min, 0) + " /" + String(wp->temp_max,0), 
-                x, y, Font::find(12));
-    }
-    if (day < 0)
-        backbuffer.drawString("C", x-20, y, Font::find(12)); // BUG: degrees sign
-    y += 20;
+            backbuffer.drawCenterString(String(wp->temp_min, 0) + " /" + String(wp->temp_max,0) + " ", 
+                x, y, Font::find(14));
+    } else if (day < 0)
+        backbuffer.drawString("C", x-20, y, Font::find(14)); // BUG: degrees sign
+    y += 22;
     if (wp && wp->wind >= 0.0f)
-        backbuffer.drawCenterString(String(wp->wind/3.6f, 1), // BUG: m/s; units 
-                x, y, Font::find(12)); 
+        backbuffer.drawCenterString(String(wp->wind/3.6f, 1), x, y, Font::find(10)); // BUG: m/s; units
     if (day < 0)
-        backbuffer.drawString("m/s", x-20, y, Font::find(12)); 
-    y += 20;   
+        backbuffer.drawString("m/s", x-20, y, Font::find(10)); 
+    y += 19;   
     if (wp && wp->prec >= 0.0f)
-        backbuffer.drawCenterString(String(wp->prec, 1), 
-                x, y, Font::find(12)); 
+        backbuffer.drawCenterString(String(wp->prec, 1), x, y, Font::find(10)); 
     if (day < 0)
-        backbuffer.drawString("mm", x-20, y, Font::find(12));          
+        backbuffer.drawString("mm", x-20, y, Font::find(10));  
+    y += 19;
+
+    if (day >= 0) 
+        backbuffer.drawLine(x + WR_COL/2, y0, x + WR_COL/2, y);         
 }
 
 void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)

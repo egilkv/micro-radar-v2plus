@@ -2,6 +2,10 @@
 
 #include "Types.h"
 
+// documentation is here: https://open-meteo.com/en/docs
+
+#define WDAYS 3 // weather forecast days
+
 struct Weather {
     short mday;             // day of month, 0 if invalid
     short code;             // WMO weather code, 0 is sunny etc

@@ -60,8 +60,8 @@ void setup()
   // show assigned IP address when connected
   tft.fillScreen(lgfx::color888(0, 0, 0));
   // BUG: check MDNS status and do not display if it failed:
-  tft.drawCentreString("http://" DNS_MICRORADAR ".local/", SCREEN_CENTRE, SCREEN_CENTRE - 15, Font::find(12));
-  tft.drawCentreString(WiFi.localIP().toString(), SCREEN_CENTRE, SCREEN_CENTRE + 15, Font::find(18));
+  tft.drawCentreString("http://" DNS_MICRORADAR ".local/", SCREEN_CENTRE, SCREEN_CENTRE - 12, Font::find(12));
+  tft.drawCentreString(WiFi.localIP().toString(), SCREEN_CENTRE, SCREEN_CENTRE + 12, Font::find(18));
   welcomeSplash = millis();
 
   Serial.printf("LCD=%d sprite=%d\n", tft.getColorDepth(), backbuffer.getColorDepth());

@@ -9,8 +9,6 @@
 #include "OpenSkyAuthTokenHandler.h"
 #include "models/Weather.h"
 
-#define WDAYS 2 // weather forecast days
-
 class NetworkTask {
   private:
     String openskyId;
