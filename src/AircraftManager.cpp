@@ -357,6 +357,7 @@ void AircraftManager::KeyClick(enum key k)
         case KEY_SHORT:
             Shown.Clear();
             currentScreen = SCREEN_CLOCK;
+            tft.setBrightness(0); // BUG: LED backlight
             key_ignore = true;
             return;
         case KEY_LONG:
@@ -391,6 +392,7 @@ void AircraftManager::KeyClick(enum key k)
         switch (k) { 
         case KEY_HIT:
             currentScreen = SCREEN_RADAR;
+            tft.setBrightness(255); // LED backlight
             network.Enable(true); // enable fetch again
             key_ignore = true;
             return;

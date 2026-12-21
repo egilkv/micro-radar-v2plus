@@ -34,6 +34,8 @@ public:
             auto cfg = _light.config();
             cfg.pin_bl = 3; // GPIO03
             cfg.invert = true; 
+            cfg.freq = 44100; // PWM frequency in Hz (e.g., 44100 or 12000)
+            cfg.pwm_channel = 7; // PWM channel (0–7 on ESP32; avoid channels used elsewhere)
             _light.config(cfg);
             _panel.setLight(&_light);
         }

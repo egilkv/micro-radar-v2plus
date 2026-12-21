@@ -10,11 +10,9 @@ Have retry if initial weather fecth doesn't work
 
 What should long press in CLOCK screen do?
 
-Have a way of showing or quicly switching back to clock when in radar mode. Perhaps via a summary page in airplane stats? Whic is shown initially???
+Possibly do not use swipe reveal mode when waking up from timeout.
 
-Possibly do not use swipe reveal mode whe nwaking up from timeout.
-
-We should keep clock currect with NTP and maybe show digital time in UTC?
+Make sure we keep clock currect with NTP
 
 Show military in a way that also shows altitude code. Also, show helicopters as an X?
 
@@ -38,22 +36,12 @@ Postpone fetching routes untill actually needed for display
 
 Squawk can be -1
 
-Now removed: Distance between aircraft is rather stupid since 
-distance in altitude should be treated differetly from horizontal distance. 
-For example, two aircraft at the same lat/lon but 1000m apart in altitude 
-should not be considered "close" for collision avoidance purposes.
-
 Possible additional options for button:
 	Highlight one airplane on display
 	Switch locations
 	Settings, display IP address, etc
 
-Show useful message on initial startup
-
 Does not work with any large maps, runs out of memory in Json parsing
-
-Simplify N/E/S/W
-Zoom could be smoother
 
 Have a way of resetting WiFi credentials before connected?
 
@@ -72,7 +60,7 @@ pip install esp-idf-size
 See also:
 https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/tools/idf-size.html
 
-Backlight control PWM is configured in LGFX.h but we do not seem to use it.
+Backlight control PWM is configured in LGFX.h but may not work as PWM.
 
 Edit profont.c to include only the ones we use
 
