@@ -24,10 +24,8 @@ const lgfx::U8g2font* Font::find(int size) {
         return &font12;
     } else if (size >= 10) {
         return &font10;
-    } else if (size >= 8) {
-        return &font08;
     } else {
-        return nullptr;
+        return &font08;
     }
 }
 
