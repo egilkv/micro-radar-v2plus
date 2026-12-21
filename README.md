@@ -26,9 +26,9 @@ The box is powered by any USB-C wall wart, and needs a WiFi connection.
 
 There are two harware variants, A and B.
 
-**Variant A** is an ESP32-C3 module with an integrated 240x240 IPS screen. No soldering required. The module does all the heavy lifting.
+<b>Variant A</b> is an ESP32-C3 module with an integrated 240x240 IPS screen. No soldering required. The module does all the heavy lifting.
 
-**Variant B** is an ESP32-C3 Super Mini board connected to a separate screen board. It is essentially the same, with some pro and cons compared to variant A.
+<b>Variant B</b> is an ESP32-C3 Super Mini board connected to a separate screen board. It is essentially the same, with some pro and cons compared to variant A.
 
 The case is 3D printed, so you need a 3D printer or you can have someone print for you. Dark grey PLA filament was used for the print, but any colour will work just fine and other types of filament too.
 
