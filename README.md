@@ -56,7 +56,7 @@ Common for both variants:
 > - [ ] [34.0 x 1.0 mm Round Mineral Glass Lens, domed or flat (optional, recommended)](https://www.aliexpress.com/item/1005011568867516.html)
 > - [ ] [Four 6mm rubber or silicone feet (optional, recommended)](https://www.aliexpress.com/item/1005002619943801.html)
 
-### Opensky accounts
+### Opensky account
 
 This project uses OpenSky's API for retrieving flight data.
 
