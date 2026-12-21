@@ -139,9 +139,15 @@ void AircraftManager::DrawStatus(LGFX_Sprite &backbuffer)
     //backbuffer.drawCircle(SCREEN_CENTRE, SCREEN_CENTRE, SCREEN_OUTER-1, lgfx::color888(0, 200, 0));
 
     // digital clock  
-    String clock = stats.Time2str(millis());
+    char buf[16];
+    short mday, mon, year, wday;
+    static const char *days[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+    std::pair<short, short> hm = stats.Time2hms(0, nullptr, &mday, &mon, &year, &wday);
+    snprintf(buf, sizeof(buf), "%02d:%02d", hm.first, hm.second);
     backbuffer.setTextColor(lgfx::color888(0, G7, 0));
-    backbuffer.drawCenterString(clock, SCREEN_CENTRE, SCREEN_CENTRE-90, Font::find(24));
+    backbuffer.drawCenterString(buf, SCREEN_CENTRE, SCREEN_CENTRE-110, Font::find(24));
+    snprintf(buf, sizeof(buf), "%04d.%02d.%02d %03s", year, mon, mday, days[wday]);
+    backbuffer.drawCenterString(buf, SCREEN_CENTRE, SCREEN_CENTRE-110+34, Font::find(12));
     // BUG: what about date and so on
 
     backbuffer.setTextColor(lgfx::color888(0, G7, 0));

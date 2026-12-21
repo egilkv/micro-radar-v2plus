@@ -29,7 +29,7 @@ public:
     }
     String Get(const String& var) const;
     String Time2str(Timestamp stamp) const;
-    std::pair<short, short> Time2hms(unsigned long elapsed_secs, float *secp = nullptr,  short *datep = nullptr) const;
+    std::pair<short, short> Time2hms(unsigned long elapsed_secs, float *secp = nullptr,  short *mdayp = nullptr, short *monp = nullptr, short *yearp = nullptr, short *wdayp = nullptr) const;
     void Update(std::map<long, TrackedAircraft> &trackedAircraft, unsigned long now, LonLat origin);
     float DistanceFromOrigin(const TrackedAircraft& a, const LonLat origin) const;
     bool IsMilitary(const TrackedAircraft& tracked) const;

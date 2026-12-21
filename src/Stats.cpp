@@ -31,7 +31,8 @@ String Stats::Time2str(Timestamp stamp) const {
     return String(buf);
 }
 
-std::pair<short, short> Stats::Time2hms(unsigned long elapsed_secs, float *secp, short *datep) const {
+std::pair<short, short> Stats::Time2hms(unsigned long elapsed_secs, 
+                        float *secp, short *mdayp, short *monp, short *yearp, short *wdayp) const {
 #if 1
     struct timeval tv;
     gettimeofday(&tv, NULL);
@@ -43,7 +44,10 @@ std::pair<short, short> Stats::Time2hms(unsigned long elapsed_secs, float *secp,
     struct tm t;
     localtime_r(&epoch, &t);
     if (secp) *secp = t.tm_sec + 0.000001f * tv.tv_usec;
-    if (datep) *datep = t.tm_mday;
+    if (mdayp) *mdayp = t.tm_mday;
+    if (monp) *monp = t.tm_mon + 1;
+    if (yearp) *yearp = t.tm_year + 1900;
+    if (wdayp) *wdayp = t.tm_wday;
     return {t.tm_hour, t.tm_min};
 }
 
