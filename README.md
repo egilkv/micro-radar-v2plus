@@ -14,12 +14,13 @@
 
 ## What is it?
 
-It a a miniature box mimicking and old fashioned radar display, showing aircraft in the 
+It is a miniature box for your desk mimicking an old fashioned radar display, showing aircraft in the 
 vicinity. A switch on the console switches between various modes:
-- A radar display, showing aircraft with velocity vectors and tracks of their previous locatins. The screen can be zoomed.
-- A screen with current weather and forecasts
+- A radar display, showing aircraft with velocity vectors and tracks of their previous locations. The screen can be zoomed.
+- A screen with current weather and forecasts.
 - Screens showing detail about every aircraft, including route information.
 - An analogue clock.
+The box is powered by any USB-C wall wart, and needs a WiFi connection.
 
 ## Prerequisites for building your own
 
