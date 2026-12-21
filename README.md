@@ -2,7 +2,7 @@
   📡 Micro Radar v2+
 </h1>
 <h6 align=center>
-  a tiny open-source flight radar for your desk
+  A tiny open-source flight radar for your desk
 </h6>
 <p align=center>
   <img src="radar_latest.png" alt="micro radar v2" width="400"/>
