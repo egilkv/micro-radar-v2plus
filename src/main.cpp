@@ -125,7 +125,7 @@ void loop()
 
   aircraftManager.Update();
 
-  if (now - welcomeSplash < 2500L) return; // keep splash screen for 2.5 seconds
+  if (now - welcomeSplash < 2*100L) return; // keep splash screen for 2 seconds
 
   // draw cycle
   backbuffer.fillScreen(lgfx::color888(0, 0, 0));

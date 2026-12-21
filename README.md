@@ -11,7 +11,17 @@
   <a href="#prerequisites">PREREQUISITES</a> - <a href="#assembly">ASSEMBLY</a> - <a href="#usage">USAGE</a> - <a href="#faq">FAQ</a>
 </p>
 
-## Prerequisites
+
+## What is it?
+
+It a a miniature box mimicking and old fashioned radar display, showing aircraft in the 
+vicinity. A switch on the console switches between various modes:
+- A radar display, showing aircraft with velocity vectors and tracks of their previous locatins. The screen can be zoomed.
+- A screen with current weather and forecasts
+- Screens showing detail about every aircraft, including route information.
+- An analogue clock.
+
+## Prerequisites for building your own
 
 There are two harware variants, A and B.
 
@@ -19,7 +29,7 @@ Variant A is a ESP32-C3 module with an integrated 240x240 IPS screen. No solderi
 
 Variant B is an ESP32-C3 Super Mini board connected to a separate screen board. It is essentially the same, with some pro and cons compared to variant A.
 
-> The case is 3D printed. Dark grey PLA filament was used for the print, but any colour will work just fine and other types of filament too.
+The case is 3D printed. Dark grey PLA filament was used for the print, but any colour will work just fine and other types of filament too.
 
 ### Tools needed
 
@@ -28,7 +38,7 @@ Variant B is an ESP32-C3 Super Mini board connected to a separate screen board. 
 
 Set up a clean, organised workspace before you start. You'll be handling small components, so a dedicated area helps. Ensure your soldering iron has adequate ventilation.
 
-### Shopping List
+### Shopping list
 
 Everything you need is below. I've linked products I used and recommend for ease of build, though alternatives exist elsewhere. If you deviate from this hardware, you may need to modify the enclosure and/or code.
 
@@ -46,7 +56,7 @@ Common for both variants:
 > - [ ] [34.0 x 1.0 mm Round Mineral Glass Lens, domed or flat (optional, recommended)](https://www.aliexpress.com/item/1005011568867516.html)
 > - [ ] [Four 6mm rubber or silicone feet (optional, recommended)](https://www.aliexpress.com/item/1005002619943801.html)
 
-### Accounts / API
+### Opensky accounts
 
 This project uses OpenSky's API for retrieving flight data.
 
@@ -62,7 +72,7 @@ Once you've got all the parts, assembly typically takes 1-2 hours (excluding pri
 
 **I strongly recommend reading the [Usage](#usage) section before you start assembly.** It'll help with troubleshooting if anything goes wrong. You might want to test the firmware and your hardware before closing everything up.
 
-### Step 1: 3D Print
+### Step 1: 3D print
 
 <img width="400" alt="FFCBBECA-6165-4138-8C84-16AB375511A2_1_105_c" src="https://github.com/user-attachments/assets/21c0753c-7d7c-425c-bdf6-0df037a8fdaa" />
 
@@ -75,7 +85,7 @@ Print all four STLs from `./hardware/stl/`:
 
 Make sure you select the case variant A or B corresponding to your hardware.
 
-### Step 2: Heat-set Threaded Inserts
+### Step 2: Heat-set threaded inserts
 
 **You'll need:** Soldering iron, M2 threaded inserts
 
@@ -97,7 +107,7 @@ Et voilà.
 
 <img width="400" alt="IMG_7896" src="https://github.com/user-attachments/assets/97337223-223c-4531-90e1-f511adfb3d66" />
 
-### Step 3 (Optional): Fitting the Lens
+### Step 3 (Optional): Fitting the lens
 
 The lens drops into the bezel frame, see below.
 
@@ -121,7 +131,7 @@ Before clamping it down with the spacers, **make sure the antenna is attached to
 
 > Now secure the back plate with the protruding screws to clamp the module in place. 
 
-### Step 5: Final Assembly
+### Step 5: Final assembly
 
 Variant A:
 
@@ -170,7 +180,7 @@ Done!
 
 ## Usage
 
-### Flashing the Firmware
+### Flashing the firmware
 
 You'll need [VS Code](https://code.visualstudio.com/) with the [PlatformIO IDE extension](https://marketplace.visualstudio.com/items?itemName=platformio.platformio-ide) installed. Once installed, restart VS Code, open the repository folder, and dependencies will pull in automatically.
 
@@ -184,7 +194,7 @@ The board should auto-detect, but if you hit an upload failure, check that the c
 
 Read more about PlatformIO [here](https://docs.platformio.org/en/latest/).
 
-### First Boot
+### First boot
 
 On first boot, the radar broadcasts a WiFi hotspot called `MicroRadar-Setup`. Connect to it from your phone or laptop and a configuration page will appear automatically (or go to your browser if it doesn't). Enter your WiFi credentials and hit save. The board will restart and connect to your network.
 
@@ -316,18 +326,18 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 > Fork by egilk of [NicholasBM/micro-radar-v2](https://github.com/NicholasBM/micro-radar-v2) introduces:
 > - **Improved case design** with watch glass support and better support for the LCD module. The design is now in **Openscad**.
 > - **Aircraft detail** mode shows additional detail for each aircraft, such as exact altitude and climb rate, ICAO id, squawk and so on.
-> - **The BOOT button** is available from the front panel. It can switch to an aircraft detail mode (short press) or a screen zoom mode (long press).
+> - **The BOOT button** is available from the front panel. It can switch to a weather forecast screen, aircraft detail screens as well a clock screen (where updates are disabled).
 > - **Zoom mode** - long button presses switches between zooming out or in.
-> - **Background map** - showing coastlines and airports, for instance. (Configurable) Geojson map needs to be made manually for any area.
+> - **Background map** - showing coastlines and airports, for instance. For now, Geojson maps needs to be made manually for any area.
 > - **Colour according to altitude** - using approx. same colour code as adsbexchange.com
 > - **Speed vectors** like real displays usually have.
 > - **Path indication** in blue shows path traversed by each aircraft.
 > - **Sweep reveal**, i.e. new targets appear only when sweep (if enabled) reaches it. Creates a more realistic sweep effect.
 > - **Closest aircraft** to origin shown in statistics page.
 > - **Quick start** on power up, displays aircraft after just a few seconds.
-> - **Screen timeout** function that switches to a clock screen after a certain time of inactivty. Clicking the key will return to radar mode. Fetching of targets is disabled in clock mode.
-> - **Current weather** shown in a status screen.
-> - Briefly shows assigned **IP address** on power up.
+> - **Screen timeout** function that switches to a clock screen after a certain, confgurable, time of inactivty. Clicking the key will return to radar mode. Fetching of targets is disabled in clock mode.
+> - **Current weather** and forecast for next days shown in a status screen, together with a digital clock and a count of aircraft.
+> - Shows assigned **IP address** for 2 seconds on power up.
 > - Add **larger fonts** for various functions.
 > - **Reduced dynamic memory usage** by refactoring. 
 > - Show (briefly) assigned IP address after having connected to WiFi.
