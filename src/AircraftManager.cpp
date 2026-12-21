@@ -171,7 +171,7 @@ void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int x)
     if (day >= 0) {
         backbuffer.drawLine(x + 52/2, y, x + 52/2, y + 38 + 4 * 20);  
         wp = network.getWeather(day);
-        if (day > 0 && wp) backbuffer.drawCenterString(String(wp->mday), 
+        if (wp) backbuffer.drawCenterString(day > 0 ? String(wp->mday) : String("Now"), 
                 x, y, Font::find(12));
         backbuffer.drawCenterString(Font::glyphToUtf8(Font::weatherGlyph(wp ? wp->code : -1, wp ? wp->isDay : 1)), 
                     x, y+20, Font::weather(18));      
