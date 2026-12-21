@@ -2,7 +2,7 @@
 #pragma once
 
 #include <stdio.h>
-#include <string>
+#include <Arduino.h>
 #include <functional>
 #include <iostream>
 #include <sstream>
@@ -15,8 +15,8 @@ const int8_t EVTS_ACT_READ_DATA = 4;
 const int8_t EVTS_ACT_WAIT_FOR_DATA_LINE_END = 5;
 
 typedef std::function<void(char)> on_evts_data_char_cb_t;
-typedef std::function<on_evts_data_char_cb_t(std::string)> on_evts_stream_data_cb_t;
-//typedef std::function<void(std::string, char c)> on_evts_stream_data_cb_t;
+typedef std::function<on_evts_data_char_cb_t(String)> on_evts_stream_data_cb_t;
+//typedef std::function<void(String, char c)> on_evts_stream_data_cb_t;
 
 class event_source_stream_parser
 {
@@ -26,13 +26,13 @@ private:
 
     int8_t _act = EVTS_ACT_FIND_EVENT;
 
-    std::string _event_key;
-    std::string _data_key;
+    String _event_key;
+    String _data_key;
 
-    std::string _current_event_key;
-    std::string _current_data_key;
+    String _current_event_key;
+    String _current_data_key;
 
-    std::string _current_event;
+    String _current_event;
 
     bool _use_cb = false;
 
@@ -49,10 +49,10 @@ private:
     bool _is_match_data_key();
     void _sa(int8_t a);
 public:
-    event_source_stream_parser(std::string event_key, std::string data_key, on_evts_stream_data_cb_t cb);
-    event_source_stream_parser(std::string event_key, std::string data_key);
+    event_source_stream_parser(String event_key, String data_key, on_evts_stream_data_cb_t cb);
+    event_source_stream_parser(String event_key, String data_key);
 
-    std::string event;
+    String event;
     char data;
 
     bool parse(char c);

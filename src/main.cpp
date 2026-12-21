@@ -140,8 +140,8 @@ void loop()
   if (doSweep && aircraftManager.CanSweep()) {
     DrawScanLines(backbuffer,
       SCREEN_CENTRE, SCREEN_CENTRE,
-      SCREEN_CENTRE + (std::cos(sweepAngle) * SCREEN_OUTER),
-      SCREEN_CENTRE + (std::sin(sweepAngle) * SCREEN_OUTER));
+      SCREEN_CENTRE + (cosf(sweepAngle) * SCREEN_OUTER),
+      SCREEN_CENTRE + (sinf(sweepAngle) * SCREEN_OUTER));
   }
 
   aircraftManager.Draw(backbuffer, doSweep ? sweepAngle : -1);
@@ -150,8 +150,8 @@ void loop()
   if (doSweep && aircraftManager.CanSweep()) {
     DrawLeadingScanLine(backbuffer,
       SCREEN_CENTRE, SCREEN_CENTRE,
-      SCREEN_CENTRE + (std::cos(sweepAngle) * SCREEN_OUTER),
-      SCREEN_CENTRE + (std::sin(sweepAngle) * SCREEN_OUTER)
+      SCREEN_CENTRE + (cosf(sweepAngle) * SCREEN_OUTER),
+      SCREEN_CENTRE + (sinf(sweepAngle) * SCREEN_OUTER)
     );
   }
 

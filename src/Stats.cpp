@@ -104,7 +104,7 @@ float Stats::DistanceFromOrigin(const TrackedAircraft& a, LonLat origin) const
     const float dAlt = a.state.baroAltitude;
     // BUG: assume origin altitude is zero
 
-    return sqrt(dLat * dLat + dLon * dLon + dAlt * dAlt);
+    return sqrtf(dLat * dLat + dLon * dLon + dAlt * dAlt);
 }
 
 bool Stats::IsMilitary(const TrackedAircraft& tracked) const

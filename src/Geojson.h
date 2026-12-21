@@ -48,7 +48,7 @@ class FeatureCollection {
     int originalCount; // for statistics/debugging
 
 #if HEAPLESS_JSON
-    std::string save_name = "";
+    String save_name = "";
     LonLat lonlat;
     int lonlat_index = 0;
     bool prev_visible = false;

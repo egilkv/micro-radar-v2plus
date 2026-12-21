@@ -2,7 +2,7 @@
 #pragma once
 
 #include <stdio.h>
-#include <string>
+#include <Arduino.h>
 #include <functional>
 #include <iostream>
 #include <sstream>
@@ -30,7 +30,7 @@ const int8_t JSON_ACT_READ_VAL = 5;
 struct json_key_t
 {
     int8_t type = JSON_KEY_TYPE_OBJ; 
-    std::string key = "";
+    String key = "";
 
     bool match (const char *s) 
     {
@@ -45,7 +45,7 @@ struct json_key_t
         return key.length() == 0;
     }
 
-    std::string to_str() 
+    String to_str() 
     {
         if (type == JSON_KEY_TYPE_OBJ)
             return key;
@@ -53,7 +53,7 @@ struct json_key_t
             return "[" + key + "]";
     }
 
-    void set_from_str(std::string s) 
+    void set_from_str(String s) 
     {
         const char* str = s.c_str();
 
@@ -62,8 +62,8 @@ struct json_key_t
         if (str[0] == '[')
         {
             type = JSON_KEY_TYPE_ARR;
-
-            for (size_t i = 0; i < strlen(str); i++)
+            size_t strl = strlen(str);
+            for (size_t i = 0; i < strl; i++)
             {
                 if (str[i] != '[' && str[i] != ']') 
                 {
@@ -73,7 +73,7 @@ struct json_key_t
         }
         else 
         {
-            key.append(s);
+            key.concat(s);
         }
     }
 };
@@ -81,7 +81,7 @@ struct json_key_t
 struct json_val_t
 {
     int8_t type = JSON_VAL_TYPE_NULL; 
-    std::string val;
+    String val;
 
     bool isEnd() { // end of array
         return type == JSON_VAL_TYPE_NULL;
@@ -123,7 +123,7 @@ struct json_val_t
         return &keys[n_keys - 1];
     }
 
-    std::string k_to_str(json_key_t k) 
+    String k_to_str(json_key_t k) 
     {
         if (k.type == JSON_KEY_TYPE_OBJ)
             return k.key;
@@ -131,9 +131,9 @@ struct json_val_t
             return "[" + k.key + "]";
     }
 
-    std::string to_str(json_key_t suffix_key)
+    String to_str(json_key_t suffix_key)
     {
-        std::string str = "";
+        String str = "";
 
         for (uint8_t i = 0; i < n_keys; i++)
         {
@@ -162,10 +162,10 @@ struct json_path_t
 {
     int n_keys = 0;
     int16_t key_ends[20];
-    std::string keys = "";
+    String keys = "";
 
-    std::string old_prefix_path_str = "";
-    std::string new_prefix_path_str = "";
+    String old_prefix_path_str = "";
+    String new_prefix_path_str = "";
 
     void clear()
     {
@@ -175,7 +175,7 @@ struct json_path_t
         new_prefix_path_str.clear();
     }
 
-    void replace_prefix_path(std::string old_p, std::string new_p)
+    void replace_prefix_path(String old_p, String new_p)
     {
         if (old_p == "/") return;
         old_prefix_path_str = old_p;
@@ -186,9 +186,9 @@ struct json_path_t
     {
         if (k.key.length() == 0 || n_keys >= 20) return;
 
-        std::string kstr = k.to_str();
+        String kstr = k.to_str();
 
-        keys.append(kstr);
+        keys.concat(kstr);
 
         if (n_keys > 0) 
         {
@@ -206,11 +206,11 @@ struct json_path_t
     {
         if (n_keys > 1)
         {
-            keys.erase(key_ends[n_keys - 2] + 1);            
+            keys.remove(key_ends[n_keys - 2] + 1);            
         } 
         else if (n_keys == 1)
         {
-            keys.erase(0);            
+            keys.remove(0);            
         }
         else 
         {
@@ -231,17 +231,18 @@ struct json_path_t
         return key_at(n_keys - 1);
     }
 
-    std::string keystr_at(int16_t i) 
+    String keystr_at(int16_t i) 
     {
-        std::string kstr;
+        String kstr;
 
         if (i == 0)
         {
-            kstr = keys.substr(0, key_ends[0] + 1);
+            kstr = keys.substring(0, key_ends[0] + 1);
         }
         else
         {
-            kstr = keys.substr(key_ends[i - 1] + 1, key_ends[i] - key_ends[i - 1]);
+            // BUG: kstr = keys.substr(key_ends[i - 1] + 1, key_ends[i] - key_ends[i - 1]);
+            kstr = keys.substring(key_ends[i - 1] + 1, key_ends[i] + 1);
         }
 
         return kstr;
@@ -249,7 +250,7 @@ struct json_path_t
 
     json_key_t key_at(int16_t i) 
     {
-        std::string kstr = keystr_at(i);
+        String kstr = keystr_at(i);
         json_key_t key;// BUG: end of array
 
         key.set_from_str(kstr);
@@ -257,9 +258,9 @@ struct json_path_t
         return key;
     }
 
-    std::string to_str()
+    String to_str()
     {
-        std::string str = "";
+        String str = "";
 
         bool prefix_replaced = false;
 
@@ -291,9 +292,9 @@ struct json_path_t
         return str;
     }
 
-    std::string to_str(json_key_t suffix_key)
+    String to_str(json_key_t suffix_key)
     {
-        std::string str = to_str();
+        String str = to_str();
 
         if (!suffix_key.is_empty())
         {
@@ -372,7 +373,7 @@ public:
     json_val_t value;
 
     bool parse(char c);
-    void replace_prefix_path(std::string old_p, std::string new_p);
+    void replace_prefix_path(String old_p, String new_p);
     void reset();
 };
 

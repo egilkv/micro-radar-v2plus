@@ -1,6 +1,6 @@
 #include "event_source_stream_parser.h"
 
-event_source_stream_parser::event_source_stream_parser(std::string event_key, std::string data_key, on_evts_stream_data_cb_t cb)
+event_source_stream_parser::event_source_stream_parser(String event_key, String data_key, on_evts_stream_data_cb_t cb)
 {
     _cb_stream = cb;
     _event_key = event_key;
@@ -8,7 +8,7 @@ event_source_stream_parser::event_source_stream_parser(std::string event_key, st
     _use_cb = true;
 }
 
-event_source_stream_parser::event_source_stream_parser(std::string event_key, std::string data_key)
+event_source_stream_parser::event_source_stream_parser(String event_key, String data_key)
 {
     _event_key = event_key;
     _data_key = data_key;

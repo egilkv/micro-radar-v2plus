@@ -191,7 +191,7 @@ void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int x)
         backbuffer.drawString("C", x-20, y, Font::find(14)); // BUG: degrees sign
     y += 22;
     if (wp && wp->wind >= 0.0f)
-        backbuffer.drawCenterString(String(wp->wind/3.6f, 1), x, y, Font::find(10)); // BUG: m/s; units
+        backbuffer.drawCenterString(String(wp->wind/3.6f, 0), x, y, Font::find(10)); // BUG: m/s; units
     if (day < 0)
         backbuffer.drawString("m/s", x-20, y, Font::find(10)); 
     y += 19;   
@@ -802,8 +802,8 @@ void AircraftManager::DrawAircraftTriangle(LGFX_Sprite& backbuffer, int x, int y
     // Airplane style from https://github.com/TechTalkies/flight-radar/
     // BUG: ignores scale
 
-    const float dx = std::sin(radians(tracked.state.trueTrack));
-    const float dy = -std::cos(radians(tracked.state.trueTrack));
+    const float dx = sinf(radians(tracked.state.trueTrack));
+    const float dy = -cosf(radians(tracked.state.trueTrack));
 
     const float px = -dy;
     const float py = dx;

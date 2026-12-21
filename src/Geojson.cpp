@@ -203,10 +203,10 @@ bool FeatureCollection::Parse(const char *json_str,
                 lonlat_index = 0;
 
             } else if (lonlat_index == 0) {
-                lonlat.first = std::stof(value.val);
+                lonlat.first = value.val.toFloat();
                 ++lonlat_index;
             } else if (lonlat_index == 1) {
-                lonlat.second = std::stof(value.val);
+                lonlat.second = value.val.toFloat();
                 ++lonlat_index;
             }
         } else if (jpath.match("geometry", "coordinates", "[*]") && key.match("[*]")) {
@@ -231,10 +231,10 @@ bool FeatureCollection::Parse(const char *json_str,
                 } 
                 lonlat_index = 0;  
             } else if (lonlat_index == 0) {
-                lonlat.first = std::stof(value.val);
+                lonlat.first = value.val.toFloat();
                 ++lonlat_index;
             } else if (lonlat_index == 1) {
-                lonlat.second = std::stof(value.val);
+                lonlat.second = value.val.toFloat();
                 ++lonlat_index;
             }
 //        } else if (ends_with(jpath, "/geometry/coordinates/[*]/[*]/[*]") && key.match("[*]")) {

@@ -26,7 +26,7 @@ void json_stream_parser::reset() {
     _path.clear();
 }
 
-void json_stream_parser::replace_prefix_path(std::string old_p, std::string new_p) 
+void json_stream_parser::replace_prefix_path(String old_p, String new_p) 
 {
     _path.replace_prefix_path(old_p, new_p);
 }
