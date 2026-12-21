@@ -187,22 +187,24 @@ void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int x)
         else 
             backbuffer.drawCenterString(String(wp->temp_min, 0) + " /" + String(wp->temp_max,0) + " ", 
                 x, y, Font::find(14));
-    } else if (day < 0)
-        backbuffer.drawString("C", x-20, y, Font::find(14)); // BUG: degrees sign
+    } else if (day < 0) {
+        backbuffer.drawString("o", x-WR_COL/2+5, y - 3, Font::find(8)); // degrees; you do what you have to do
+        backbuffer.drawString("C", x-WR_COL/2+5 + 7, y, Font::find(14));
+    }
     y += 22;
     if (wp && wp->wind >= 0.0f)
         backbuffer.drawCenterString(String(wp->wind/3.6f, 0), x, y, Font::find(10)); // BUG: m/s; units
     if (day < 0)
-        backbuffer.drawString("m/s", x-20, y, Font::find(10)); 
+        backbuffer.drawString("m/s", x-WR_COL/2+5, y, Font::find(10)); 
     y += 19;   
     if (wp && wp->prec >= 0.0f)
         backbuffer.drawCenterString(String(wp->prec, 1), x, y, Font::find(10)); 
     if (day < 0)
-        backbuffer.drawString("mm", x-20, y, Font::find(10));  
+        backbuffer.drawString("mm", x-WR_COL/2+5, y, Font::find(10));  
     y += 19;
 
     if (day >= 0) 
-        backbuffer.drawLine(x + WR_COL/2, y0, x + WR_COL/2, y);         
+        backbuffer.drawLine(x + WR_COL/2, y0, x + WR_COL/2, y-6);         
 }
 
 void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
@@ -357,7 +359,7 @@ void AircraftManager::KeyClick(enum key k)
         case KEY_SHORT:
             Shown.Clear();
             currentScreen = SCREEN_CLOCK;
-            tft.setBrightness(0); // BUG: LED backlight
+            // tft.setBrightness(64); // BUG: LED backlight
             key_ignore = true;
             return;
         case KEY_LONG:
