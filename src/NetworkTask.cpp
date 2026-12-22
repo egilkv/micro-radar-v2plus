@@ -323,9 +323,12 @@ void vScheduleFutureBit(void)
         prvTimerCallback
     );
 
-    if (xDelayTimer != NULL)
-    {
-        xTimerStart(xDelayTimer, 0);
+    // start timer only if not running already
+    if (xDelayTimer != NULL) {
+        taskENTER_CRITICAL()
+        if (xTimerIsTimerActive(xDelayTimer) == pdFALSE)
+            xTimerStart(xDelayTimer, 0); // NOTE: always 0 for xTicksToWait
+        taskEXIT_CRITICAL();
     }
 }
 
