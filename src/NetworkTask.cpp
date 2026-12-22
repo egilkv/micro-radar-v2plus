@@ -288,3 +288,79 @@ void NetworkTask::Main(void* param)
         vTaskDelay(pdMS_TO_TICKS(self->fetchInterval));
     }
 }
+
+#if 0 // how to deal with event bits and timers thereof
+// NOTE:
+// Enable timers in FreeRTOSConfig.h. Make sure configUSE_TIMERS is set to 1
+// and FreeRTOS/Source/timers.c is included in your build.
+
+#include "timers.h"
+#include "event_groups.h"
+
+#define BIT_TIMEOUT_EVENT (1UL << 0)
+
+static EventGroupHandle_t xEvents;
+static TimerHandle_t xDelayTimer;
+
+/* Executes in the RTOS Timer Service (Daemon) Task context */
+static void prvTimerCallback(TimerHandle_t xTimer)
+{
+    (void)xTimer;
+    // optional: (EventBits_t)pvTimerGetTimerID(xTimer)
+    xEventGroupSetBits(xEvents, BIT_TIMEOUT_EVENT);
+}
+
+void vScheduleFutureBit(void)
+{
+    xEvents = xEventGroupCreate();
+
+    /* Create a one-shot timer for 500 ms */
+    xDelayTimer = xTimerCreate(
+        "FutureBitTimer",
+        pdMS_TO_TICKS(500),
+        pdFALSE,           /* pdFALSE = one-shot, pdTRUE = periodic */
+        NULL,              /* Optional Timer ID (can store bit mask here) */
+        prvTimerCallback
+    );
+
+    if (xDelayTimer != NULL)
+    {
+        xTimerStart(xDelayTimer, 0);
+    }
+}
+
+// How to consume bits:
+#define BIT_TIMEOUT_EVENT (1UL << 0)
+#define BIT_SENSOR_READY  (1UL << 1)
+
+    EventBits_t uxBits;
+    const EventBits_t uxBitsToWaitFor = (BIT_TIMEOUT_EVENT | BIT_SENSOR_READY);
+
+    for (;;)
+    {
+        uxBits = xEventGroupWaitBits(
+            xEvents,            /* The event group being tested */
+            uxBitsToWaitFor,    /* The bits within the event group to wait for */
+            pdTRUE,             /* xClearOnExit: pdTRUE clears matched bits before returning */
+            pdFALSE,            /* xWaitForAllBits: pdFALSE = ANY bit (OR), pdTRUE = ALL bits (AND) */
+            pdMS_TO_TICKS(1000) /* Max time to wait (use portMAX_DELAY to wait forever) */
+        );
+
+        if ((uxBits & BIT_TIMEOUT_EVENT) != 0)
+        {
+            /* Handle timeout event */
+        }
+
+        if ((uxBits & BIT_SENSOR_READY) != 0)
+        {
+            /* Handle sensor event */
+        }
+        
+        if ((uxBits & uxBitsToWaitFor) == 0)
+        {
+            /* xEventGroupWaitBits() returned because the 1000 ms wait timed out */
+        }
+    }
+
+
+#endif
