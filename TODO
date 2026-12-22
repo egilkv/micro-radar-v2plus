@@ -32,9 +32,13 @@ Map features debug on home page does not work
 
 Geojson polygon etc is wrong, check https://stevage.github.io/geojson-spec/
 
-Postpone fetching routes untill actually needed for display
+Postpone fetching routes untill actually needed for display. 
+Possibly also for weather? Needs fix below...
 
-Squawk can be -1
+Delay machanism is NetworkTask needs to be improved, maybe making av event queue
+of sorts. Implemented with either xQueueSend/xQueueReceive or EventBits_t
+
+Squawk can be -1 if unknown
 
 Possible additional options for button:
 	Highlight one airplane on display
@@ -62,13 +66,8 @@ https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/tools/idf
 
 Backlight control PWM is configured in LGFX.h but may not work as PWM.
 
-Edit profont.c to include only the ones we use
+Edit font files to include only the ones we use
 
-Weater codes are:
-• Clear & clouds: 0 clear sky; 1, 2, 3 mainly clear, partly cloudy, and overcast.
-• Fog: 45 fog; 48 depositing rime fog.
-• Drizzle: 51, 53, 55 light, moderate, and dense drizzle; 56, 57 light and dense freezing drizzle.
-• Rain: 61, 63, 65 slight, moderate, and heavy rain; 66, 67 light and heavy freezing rain.
-• Snow: 71, 73, 75 slight, moderate, and heavy snow fall; 77 snow grains.
-• Showers: 80, 81, 82 slight, moderate, and violent rain showers; 85, 86 slight and heavy snow showers.
-• Thunderstorms: 95 thunderstorm (slight or moderate); 96, 99 thunderstorm with slight and heavy hail.
+Double digit negative temps might overflow column width.
+
+Make sane snprintf

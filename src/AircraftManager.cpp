@@ -148,7 +148,8 @@ void AircraftManager::DrawStatus(LGFX_Sprite &backbuffer)
     snprintf(buf, sizeof(buf), "%02d:%02d", hm.first, hm.second);
     backbuffer.setTextColor(lgfx::color888(0, G7, 0));
     backbuffer.drawCenterString(buf, SCREEN_CENTRE, SCREEN_CENTRE-110, Font::find(24));
-    snprintf(buf, sizeof(buf), "%03s %04d.%02d.%02d", days[wday], year, mon, mday);
+    snprintf(buf, sizeof(buf), "%03s %04d-%02d-%02d", days[wday], year, mon, mday);
+    buf[sizeof(buf)-1] = '\0';
     backbuffer.drawCenterString(buf, SCREEN_CENTRE, SCREEN_CENTRE-110+36, Font::find(14));
     // BUG: what about date and so on
 
@@ -181,12 +182,13 @@ void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int x)
     y += 18+45;
    
     if (wp && wp->temp_max > -274.0f) {
+        char buf[16];
         if (wp->temp_min == wp->temp_max) // BUG: not perfect
-            backbuffer.drawCenterString(String(wp->temp_max, 1),
-                x, y, Font::find(14));
+            snprintf(buf, sizeof(buf), "%.1f", wp->temp_max);
         else 
-            backbuffer.drawCenterString(String(wp->temp_min, 0) + " /" + String(wp->temp_max,0) + " ", 
-                x, y, Font::find(14));
+            snprintf(buf, sizeof(buf), "%.0f/%.0f", wp->temp_min, wp->temp_max);
+        buf[sizeof(buf)-1] = '\0';
+        backbuffer.drawCenterString(buf, x, y, Font::find(14));
     } else if (day < 0) {
         backbuffer.drawString("o", x-WR_COL/2+5, y - 3, Font::find(8)); // degrees; you do what you have to do
         backbuffer.drawString("C", x-WR_COL/2+5 + 7, y, Font::find(14));
@@ -195,12 +197,12 @@ void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int x)
     if (wp && wp->wind >= 0.0f)
         backbuffer.drawCenterString(String(wp->wind/3.6f, 0), x, y, Font::find(10)); // BUG: m/s; units
     if (day < 0)
-        backbuffer.drawString("m/s", x-WR_COL/2+5, y, Font::find(10)); 
+        backbuffer.drawString("m/s", x-WR_COL/2+5, y, Font::find(10)); // BUG: units == IMPERIAL
     y += 19;   
     if (wp && wp->prec >= 0.0f)
         backbuffer.drawCenterString(String(wp->prec, 1), x, y, Font::find(10)); 
     if (day < 0)
-        backbuffer.drawString("mm", x-WR_COL/2+5, y, Font::find(10));  
+        backbuffer.drawString("mm", x-WR_COL/2+5, y, Font::find(10)); // BUG: units == IMPERIAL
     y += 19;
 
     if (day >= 0) 
