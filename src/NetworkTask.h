@@ -15,9 +15,9 @@ class NetworkTask {
     String openskySecret;
 
     unsigned long fetchInterval = 0;
-    volatile bool enabled = true; // fetch enabled
+    volatile bool fetchEnabled = true; // fetch enabled
 
-    LonLat lonlat_min, lonlat_max;
+    LonLat lonlat_min, lonlat_max; // BUG: lonlat and radius instead...
 
     SemaphoreHandle_t aircraftMutex = nullptr;
     std::map<long, TrackedAircraft> stagedAircraft;
@@ -25,10 +25,17 @@ class NetworkTask {
     volatile bool newUpdatePos = false;
 
     volatile struct Weather weather[1+WDAYS];
-    volatile Timestamp weatherNext; // next request
 
     HttpRequestManager& http;
     OpenSkyAuthTokenHandler& authHandler;
+
+    static void fetchTimerCallback(TimerHandle_t xTimer);
+    static void weatherTimerCallback(TimerHandle_t xTimer);
+
+    static void scheduleFetch();
+    static void scheduleFetchNow();
+    static void scheduleRouteNow();
+    static void scheduleWeather();
 
     static void Main(void* param);
 
@@ -45,7 +52,6 @@ class NetworkTask {
   public:
 	NetworkTask(HttpRequestManager& httpManager, OpenSkyAuthTokenHandler& auth) 
               : http(httpManager), authHandler(auth) {
-        weatherNext = millis()+ 0*1000L; // first request after 0 seconds
     }
 
 	~NetworkTask() {}
@@ -63,8 +69,14 @@ class NetworkTask {
         return ac;
     }
 
-    void Enable(bool yes) {
-        enabled = yes;
+    void Enable(bool is) {
+        bool was = fetchEnabled;
+        fetchEnabled = is;
+        if (is && !was) scheduleFetchNow(); // fetch immediately 
+    }
+
+    void needRoutes() {
+        scheduleRouteNow();
     }
 
     volatile struct Weather *getWeather(int day = 0) {
@@ -92,13 +104,12 @@ class NetworkTask {
 
         lonlat_min = mn;
         lonlat_max = mx;
-
     }
 
     // do this only once
     void Start() {
         // start background network task with 10KB stack (to handle JSON parsing)
         aircraftMutex = xSemaphoreCreateMutex();
-        xTaskCreate(Main, "network", 10240, this, 1, nullptr);
+        xTaskCreate(Main, "network", 10*1024, this, 1, nullptr);
     }
 };

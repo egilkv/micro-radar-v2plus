@@ -130,14 +130,16 @@ void loop()
   // draw cycle
   backbuffer.fillScreen(lgfx::color888(0, 0, 0));
 
+
   float sweepAngle = fmod(now / 3000.0f, 2*PI); // BUG: reconsider sweep time
   if (sweepAngle < 0) sweepAngle += 2*PI; // keep positive
 
   // sweep lines on top of aircraft
   String renderScanlines = configServer.GetStoredString("scanline");
-  bool doSweep = renderScanlines.isEmpty() || renderScanlines == "true";
+  bool doSweep = (renderScanlines.isEmpty() || renderScanlines == "true")
+                && aircraftManager.DoSweep();
 
-  if (doSweep && aircraftManager.CanSweep()) {
+  if (doSweep) {
     DrawScanLines(backbuffer,
       SCREEN_CENTRE, SCREEN_CENTRE,
       SCREEN_CENTRE + (cosf(sweepAngle) * SCREEN_OUTER),
@@ -147,7 +149,7 @@ void loop()
   aircraftManager.Draw(backbuffer, doSweep ? sweepAngle : -1);
 
   // leading sweep line on top of aircraft
-  if (doSweep && aircraftManager.CanSweep()) {
+  if (doSweep) {
     DrawLeadingScanLine(backbuffer,
       SCREEN_CENTRE, SCREEN_CENTRE,
       SCREEN_CENTRE + (cosf(sweepAngle) * SCREEN_OUTER),

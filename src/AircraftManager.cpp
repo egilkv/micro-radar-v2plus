@@ -47,7 +47,6 @@ void AircraftManager::Initialise()
     if (!showMap.isEmpty()) displayMap = showMap == "true";
     const String timeout = configServer.GetStoredString("timeout");
     if (!timeout.isEmpty()) screenTimeout = timeout.toInt();
-    latestKeypress = millis();
 
     network.OpenskyConfig(configServer.GetStoredString("opensky-id"),
                           configServer.GetStoredString("opensky-secret"),
@@ -69,7 +68,7 @@ void AircraftManager::Initialise()
 void AircraftManager::Update()
 {
     Timestamp now = millis();
-    if (currentScreen != SCREEN_CLOCK && screenTimeout > 0  
+    if (screenTimeout > 0 && latestKeypress != 0L
      && now-latestKeypress > screenTimeout*60*1000L) {
         currentScreen = SCREEN_CLOCK;
         network.Enable(false); // disable fetch
@@ -186,7 +185,7 @@ void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int x)
         if (wp->temp_min == wp->temp_max) // BUG: not perfect
             snprintf(buf, sizeof(buf), "%.1f", wp->temp_max);
         else 
-            snprintf(buf, sizeof(buf), "%.0f/%.0f", wp->temp_min, wp->temp_max);
+            snprintf(buf, sizeof(buf), "%.0f/%.0f", roundf(wp->temp_min), roundf(wp->temp_max));
         buf[sizeof(buf)-1] = '\0';
         backbuffer.drawCenterString(buf, x, y, Font::find(14));
     } else if (day < 0) {
@@ -211,6 +210,8 @@ void AircraftManager::DrawWeatherDay(LGFX_Sprite &backbuffer, int day, int x)
 
 void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
 {
+    network.needRoutes(); 
+
     backbuffer.fillScreen(TFT_BLACK);
 
     // Outer circular frame
@@ -245,6 +246,7 @@ void AircraftManager::DrawDetails(LGFX_Sprite &backbuffer)
             y += 23;
             backbuffer.setTextColor(lgfx::color888(0, G7, 0));
 
+            // BUG: show ICAO24 if not callsign?
             Callsign callsign = tracked.state.callsign;
             backbuffer.drawCenterString(callsign.string(), SCREEN_CENTRE, y, Font::find(18));
             y += 28;
@@ -361,6 +363,7 @@ void AircraftManager::KeyClick(enum key k)
         case KEY_SHORT:
             Shown.Clear();
             currentScreen = SCREEN_CLOCK;
+            // network.Enable(false); // disable fetch
             // tft.setBrightness(64); // BUG: LED backlight
             key_ignore = true;
             return;
@@ -384,6 +387,7 @@ void AircraftManager::KeyClick(enum key k)
         case KEY_LONG:
             Shown.Clear();
             currentScreen = SCREEN_RADAR;
+            appearImmediately = 1; // do now wait for sweep to reveal
             key_ignore = true;
             return;
         case KEY_SHORT:
@@ -398,6 +402,7 @@ void AircraftManager::KeyClick(enum key k)
             currentScreen = SCREEN_RADAR;
             tft.setBrightness(255); // LED backlight
             network.Enable(true); // enable fetch again
+            appearImmediately = 1; // do now wait for sweep to reveal
             key_ignore = true;
             return;
         case KEY_LONG:
@@ -441,7 +446,7 @@ void AircraftManager::KeyClick(enum key k)
     }
 }
 
-bool AircraftManager::CanSweep() const
+bool AircraftManager::DoSweep() const // should we see the sweep line?
 {
     return currentScreen == SCREEN_RADAR;
 }
@@ -493,6 +498,14 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         // BUG: lacks line to current position
     }
 #endif
+
+    if (prevAngle > sweepAngle) { // one sweep completed?
+        if (appearImmediately) {
+            if (++appearImmediately >= 3) appearImmediately = 0;
+        }
+    }   
+    prevAngle = sweepAngle; 
+
     for (auto& [icao, tracked] : trackedAircraft) {
         if (tracked.state.onGround) continue; // should not happen
 
@@ -519,7 +532,8 @@ void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
         if (angleDiff < 0) angleDiff += 2.*PI;
         if (angleDiff > 2*PI) angleDiff -= 2*PI;
 
-        if (sweepAngle >= 0 && !tracked.appeared && !(angleDiff > 0.2 && angleDiff < 0.25)) {
+        if (sweepAngle >= 0 && !appearImmediately 
+            && !tracked.appeared && !(angleDiff > 0.2 && angleDiff < 0.25)) {
             // remain hidden until "discovered" by sweep
             continue;
         }

@@ -342,6 +342,7 @@ With OpenSky authentication: every ~22 seconds. Without: every ~3.6 minutes. Aut
 > - Add **larger fonts** for various functions.
 > - **Reduced dynamic memory usage** by refactoring. 
 > - Show (briefly) assigned IP address after having connected to WiFi.
+> - Made networking task entirely event driven. Routes are not fetched until needed.
 > - Fixed issues with longitude correction.
 > - Units default to Aviation.
 > - Made sweep vector thinner and more "realistic".

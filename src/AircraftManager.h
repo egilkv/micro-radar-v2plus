@@ -44,8 +44,10 @@ private:
 
     ScreenMode currentScreen = SCREEN_RADAR;
     AircraftList Shown; // list of aircraft showing and already shown
+    float prevAngle = 0.0f;
+    short appearImmediately = 0; 
     bool key_ignore = false;
-    Timestamp latestKeypress = 0;
+    Timestamp latestKeypress = 0L;
 
     const float ZOOM_INC = 0.05;
     const float ZOOM_MAX = 3.0;
@@ -96,7 +98,7 @@ public:
     void Initialise();
     void Update();
     void KeyClick(enum key k);
-    bool CanSweep() const;
+    bool DoSweep() const;
     void Draw(LGFX_Sprite& backbuffer, float sweepAngle);
     const Stats& GetStats() const { return stats; }
     const FeatureCollection& GetMap() const { return map_fc; }

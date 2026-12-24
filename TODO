@@ -1,3 +1,9 @@
+
+Consider delayed weather forecast fetching
+Implement weather forecast retry
+
+Implement route retry better
+
 Improve temp min/max display, it will overflow the column as is
 
 Combine Drawhelpers with clock hands
