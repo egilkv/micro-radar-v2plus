@@ -355,19 +355,19 @@ void AircraftManager::KeyClick(enum key k)
     if (k == KEY_HIT) latestKeypress = millis();
 
     switch (currentScreen) {
-    case SCREEN_STATUS:
+    case SCREEN_WEATHER:
         switch (k) { 
         case KEY_HIT:
             // ignore
             break;
-        case KEY_SHORT:
+        case KEY_LONG:
             Shown.Clear();
             currentScreen = SCREEN_CLOCK;
             // network.Enable(false); // disable fetch
             // tft.setBrightness(64); // BUG: LED backlight
             key_ignore = true;
             return;
-        case KEY_LONG:
+        case KEY_SHORT:
             currentScreen = SCREEN_DETAILS;
             Shown.Next();
             return;
@@ -419,7 +419,7 @@ void AircraftManager::KeyClick(enum key k)
             break;
         case KEY_SHORT:
             if (!key_ignore) {
-                currentScreen = SCREEN_STATUS;
+                currentScreen = SCREEN_WEATHER;
                 Shown.Clear();
             }
             break;
@@ -454,7 +454,7 @@ bool AircraftManager::DoSweep() const // should we see the sweep line?
 void AircraftManager::Draw(LGFX_Sprite& backbuffer, float sweepAngle)
 {
     switch (currentScreen) {
-    case SCREEN_STATUS:
+    case SCREEN_WEATHER:
         DrawStatus(backbuffer);
         return;
     case SCREEN_DETAILS:
