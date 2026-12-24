@@ -142,6 +142,7 @@ void NetworkTask::Main(void* param)
                 if (tracked.fetched != 0) { // fetched earlier?
                     if (tracked.route.length() > 0) continue; // already have a route
                     if (now - tracked.fetched < RETRY_INTERVAL) continue;
+                    // BUG: retry instead
                     continue;
                 }
                 // fetch
